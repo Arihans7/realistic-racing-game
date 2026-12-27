@@ -1,0 +1,10 @@
+.godot/
+*.tmp
+.vercel
+# models whose authors are unknown: in the finished game, not in the public source
+assets/cars/gt/
+assets/cars/rally/
+assets/cars/offroad/
+# working notes
+PROGRESS.md
+docs/superpowers/

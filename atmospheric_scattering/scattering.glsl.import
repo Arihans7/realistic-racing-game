@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cmfnhdkpu0fog"
+path="res://.godot/imported/scattering.glsl-0272274ac67aa668637f4ed3dea12eeb.res"
+
+[deps]
+
+source_file="res://atmospheric_scattering/scattering.glsl"
+dest_files=["res://.godot/imported/scattering.glsl-0272274ac67aa668637f4ed3dea12eeb.res"]
+
+[params]
+

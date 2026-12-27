@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dwmir88no5puk"
+path="res://.godot/imported/apply.glsl-b8451a71be10b36f394fb155c6f4ec64.res"
+
+[deps]
+
+source_file="res://ambient_occlusion/apply.glsl"
+dest_files=["res://.godot/imported/apply.glsl-b8451a71be10b36f394fb155c6f4ec64.res"]
+
+[params]
+

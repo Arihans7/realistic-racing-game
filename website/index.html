@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realistic Racing Game for Windows</title>
+<meta name="description" content="Drive four cars round an island coast road in sunset, sun, rain or a dust storm. A racing game for Windows PCs.">
+<meta name="theme-color" content="#0d3021">
+<meta property="og:title" content="Realistic Racing Game for Windows">
+<meta property="og:description" content="Four cars, one island coast road, four kinds of weather.">
+<meta property="og:image" content="img/share.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8eae3'/%3E%3Cpath d='M0 0h16v32H0z' fill='%230d3021'/%3E%3C/svg%3E">
+<link rel="preload" href="bodoni.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="title">
+    <h1>Realistic Racing Game</h1>
+    <p>Four cars, one island coast road, and whatever weather you choose.</p>
+  </div>
+  <div class="views">
+    <img class="view sunset" src="img/sunset-1920.webp" srcset="img/sunset-960.webp 960w, img/sunset-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="high" alt="A red supercar on a bend by the sea, with the sun low behind it.">
+    <img class="view sunny" src="img/sunny-1920.webp" srcset="img/sunny-960.webp 960w, img/sunny-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="low" alt="The same bend under a blue sky with white clouds.">
+    <img class="view rain" src="img/rain-1920.webp" srcset="img/rain-960.webp 960w, img/rain-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="low" alt="The same bend in grey rain, the car mirrored in the wet road.">
+    <img class="view dust" src="img/dust-1920.webp" srcset="img/dust-960.webp 960w, img/dust-1920.webp 1920w" sizes="100vw" width="1920" height="1080" fetchpriority="low" alt="The same bend in a dust storm, sand blowing over the road.">
+  </div>
+  <div class="bar">
+  <fieldset class="weather">
+    <legend>Choose the weather<span class="keyhint">, or press T as in the game</span></legend>
+    <div class="choices">
+      <label><input type="radio" name="weather" id="sunset" checked><span>Sunset</span></label>
+      <label><input type="radio" name="weather" id="sunny"><span>Sunny</span></label>
+      <label><input type="radio" name="weather" id="rain"><span>Rain</span></label>
+      <label><input type="radio" name="weather" id="dust"><span>Dust storm</span></label>
+    </div>
+  </fieldset>
+    <a class="download" data-download href="#download">Download for Windows</a>
+  </div>
+</header>
+<div class="effect" aria-live="polite">
+  <p class="say sunset">At sunset the road is dry and the tyres hold. From 100 km/h the GT stops in 37 metres, and the sun sits low over the sea.</p>
+  <p class="say sunny">In the sun the road is dry and you can see every bend coming. This is the weather for learning the lap.</p>
+  <p class="say rain">Rain takes away 30 percent of the grip. From 100 km/h the GT now needs 56 metres to stop, not 37. Only the tunnel stays dry.</p>
+  <p class="say dust">Sand on the road costs about 10 percent of the grip, and the haze swallows everything more than about 550 metres ahead.</p>
+</div>
+
+<main>
+  <section class="cars" aria-labelledby="cars-title">
+    <h2 id="cars-title">The cars</h2>
+    <p class="lead">Each engine sound is cut from recordings of real engines. The tyres have a temperature, so a cold start is a slow one.</p>
+    <div class="lineup">
+      <article>
+        <img src="img/supercar-1200.webp" srcset="img/supercar-640.webp 640w, img/supercar-1200.webp 1200w" sizes="(min-width: 860px) 58vw, 100vw" width="1200" height="750" loading="lazy" alt="Low red supercar with sharp headlights.">
+        <div class="about"><h3>V12 Supercar</h3>
+        <p>Engine in the middle, all-wheel drive. The fastest of the four on a long straight.</p>
+        <dl><div><dt>Power</dt><dd>631 hp</dd></div><div><dt>Weight</dt><dd>1,665 kg</dd></div><div><dt>0 to 100 km/h</dt><dd>3.4 s</dd></div><div><dt>Top speed</dt><dd>340 km/h</dd></div></dl></div>
+      </article>
+      <article>
+        <img src="img/gt-1200.webp" srcset="img/gt-640.webp 640w, img/gt-1200.webp 1200w" sizes="(min-width: 860px) 58vw, 100vw" width="1200" height="750" loading="lazy" alt="Blue coupe with a dark bonnet and a rear wing.">
+        <div class="about"><h3>GT Twin Turbo</h3>
+        <p>Twin-turbo V6. It sends power to the front wheels when the rear ones need help, and leaves the line quickest.</p>
+        <dl><div><dt>Power</dt><dd>565 hp</dd></div><div><dt>Weight</dt><dd>1,782 kg</dd></div><div><dt>0 to 100 km/h</dt><dd>3.0 s</dd></div><div><dt>Top speed</dt><dd>315 km/h</dd></div></dl></div>
+      </article>
+      <article>
+        <img src="img/rally-1200.webp" srcset="img/rally-640.webp 640w, img/rally-1200.webp 1200w" sizes="(min-width: 860px) 58vw, 100vw" width="1200" height="750" loading="lazy" alt="Raised orange rally car with four round lamps and the number 27.">
+        <div class="about"><h3>Rally V8 Turbo</h3>
+        <p>Raised, on gravel tyres. Leave the road with this one.</p>
+        <dl><div><dt>Power</dt><dd>503 hp</dd></div><div><dt>Weight</dt><dd>1,530 kg</dd></div><div><dt>0 to 100 km/h</dt><dd>3.7 s</dd></div><div><dt>Top speed</dt><dd>240 km/h</dd></div></dl></div>
+      </article>
+      <article>
+        <img src="img/offroad-1200.webp" srcset="img/offroad-640.webp 640w, img/offroad-1200.webp 1200w" sizes="(min-width: 860px) 58vw, 100vw" width="1200" height="750" loading="lazy" alt="Tall white off-road pickup with six wheels.">
+        <div class="about"><h3>6x6 V8 Biturbo</h3>
+        <p>All six wheels are driven, sprung and braked. Press L for low range on steep ground.</p>
+        <dl><div><dt>Power</dt><dd>690 hp</dd></div><div><dt>Weight</dt><dd>3,775 kg</dd></div><div><dt>0 to 100 km/h</dt><dd>7.4 s</dd></div><div><dt>Top speed</dt><dd>160 km/h</dd></div></dl></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="lap" aria-labelledby="lap-title">
+    <h2 id="lap-title">The coast road</h2>
+    <p class="lead">A six-kilometre lap follows the island's coast and goes through a tunnel. There is also a flat test track, for finding out what a car can do.</p>
+    <div class="scenes">
+      <figure><img src="img/drive-tunnel-1440.webp" srcset="img/drive-tunnel-720.webp 720w, img/drive-tunnel-1440.webp 1440w" sizes="(min-width: 760px) 40vw, 100vw" width="1440" height="810" loading="lazy" alt="The supercar from behind in a lit concrete tunnel."><figcaption>The tunnel sends the engine note back at you.</figcaption></figure>
+      <figure class="wide"><img src="img/drive-six-1440.webp" srcset="img/drive-six-720.webp 720w, img/drive-six-1440.webp 1440w" sizes="(min-width: 760px) 60vw, 100vw" width="1440" height="810" loading="lazy" alt="The six-wheeler throwing up dust in dry grass."><figcaption>The land beside the road is open. Gravel, dirt and grass each sound and grip differently.</figcaption></figure>
+      <figure class="wide"><img src="img/drive-cockpit-1440.webp" srcset="img/drive-cockpit-720.webp 720w, img/drive-cockpit-1440.webp 1440w" sizes="(min-width: 760px) 60vw, 100vw" width="1440" height="810" loading="lazy" alt="View from the driver's seat in the rain, the wiper clearing drops off the glass."><figcaption>From the driver's seat, the instruments and wipers work.</figcaption></figure>
+      <figure><img src="img/drive-rally-1440.webp" srcset="img/drive-rally-720.webp 720w, img/drive-rally-1440.webp 1440w" sizes="(min-width: 760px) 40vw, 100vw" width="1440" height="810" loading="lazy" alt="The rally car crossing grass at speed."><figcaption>Every picture on this page was taken in the game, on its standard graphics setting.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="controls" aria-labelledby="controls-title">
+    <h2 id="controls-title">Controls</h2>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="controls-title">
+    <table>
+      <thead><tr><th scope="col">What it does</th><th scope="col">Keyboard</th><th scope="col">Gamepad</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Accelerate, brake</th><td>W and S, or up and down</td><td>Right and left trigger</td></tr>
+        <tr><th scope="row">Steer</th><td>A and D, or left and right</td><td>Left stick</td></tr>
+        <tr><th scope="row">Handbrake</th><td>Space</td><td>A</td></tr>
+        <tr><th scope="row">Burnout, standing still</th><td>W and S together</td><td>Both triggers</td></tr>
+        <tr><th scope="row">Change camera</th><td>C</td><td>Y</td></tr>
+        <tr><th scope="row">Free camera</th><td>F, then the mouse</td><td>D-pad up, then right stick</td></tr>
+        <tr><th scope="row">Cinematic camera</th><td>K</td><td>D-pad down</td></tr>
+        <tr><th scope="row">Look back</th><td>V</td><td></td></tr>
+        <tr><th scope="row">Change weather</th><td>T</td><td>D-pad right</td></tr>
+        <tr><th scope="row">Change paint</th><td>P</td><td>X</td></tr>
+        <tr><th scope="row">Back onto the road</th><td>R</td><td>Back</td></tr>
+        <tr><th scope="row">Choose another car</th><td>Tab</td><td>Start</td></tr>
+        <tr><th scope="row">ABS, traction, stability</th><td>1, 2, 3</td><td></td></tr>
+        <tr><th scope="row">Graphics settings</th><td>F1</td><td></td></tr>
+        <tr><th scope="row">Quit</th><td>Esc</td><td></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="get" id="download" aria-labelledby="get-title">
+    <div>
+      <h2 id="get-title">Download and play</h2>
+      <a class="download" data-download href="#download">Download for Windows</a>
+      <p class="size">Zip file, 311 MB. Unpacked it takes 530 MB.</p>
+    </div>
+    <div>
+      <h3>Start the game</h3>
+      <ol>
+        <li>Right-click the zip file and choose Extract All.</li>
+        <li>Open the new folder and double-click RealisticRacingGame.</li>
+        <li>If Windows says it protected your PC, that is because the game has no paid publisher signature. Choose More info, then Run anyway.</li>
+      </ol>
+      <h3>What it runs on</h3>
+      <p>64-bit Windows and a separate graphics card. It was built and measured on a laptop with an RTX 3050 (6 GB), a Core i5-13420H and 16 GB of memory, where it runs at about 60 frames per second in 1080p. With graphics built into the processor it will be slow.</p>
+      <details><summary>Check that your download is complete</summary><p>The zip file's SHA-256 is <code>7eb8f9ac2eb47401a85ca5b115743c7b123976f55c7fc9e104e77b508ef3b63d</code></p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <h2>Credits</h2>
+  <p>The V12 Supercar is based on <a href="https://sketchfab.com/3d-models/fictional-supercar-v12-goblin-0a20e49ad5774d778567cb5c3f345786">Fictional supercar - V12 Goblin</a> by ollitei, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed for the game. Skies, ground, rocks and plants come from <a href="https://polyhaven.com">Poly Haven</a>. Made with <a href="https://godotengine.org">Godot</a>.</p>
+  <p><a href="credits.txt">Read the full credits</a>, including every sound recording, and the <a href="godot-licences.txt">licences of the Godot engine</a>.</p>
+  <p>This game is not connected with any car maker.</p>
+</footer>
+<script src="page.js"></script>
+</body>
+</html>
