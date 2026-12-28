@@ -20,4 +20,4 @@ The models of the GT, the rally car and the 6x6 are not in this repository, beca
 - `website`: the download page
 
 ## Credits
-Every asset with its author and licence is listed in [CREDITS.md](CREDITS.md). The game is not connected with any car maker.
+Every asset with its author and licence is listed in [CREDITS.md](CREDITS.md). The game is not connected with any car or motorbike maker.

@@ -1,7 +1,7 @@
 // The game zip: a fast copy on Vercel Blob, and a backup on GitHub.
 // The free plan covers about 30 downloads a month. Past that, Vercel blocks the fast copy for 30 days and the buttons use the backup.
-const FAST_URL = "https://fzo387yovifq6iag.public.blob.vercel-storage.com/v1.1.0/RealisticRacingGame-Windows.zip";
-const BACKUP_URL = "https://github.com/Arihans7/realistic-racing-game/releases/download/v1.1.0/RealisticRacingGame-Windows.zip";
+const FAST_URL = "https://fzo387yovifq6iag.public.blob.vercel-storage.com/v1.2.0/RealisticRacingGame-Windows.zip";
+const BACKUP_URL = "https://github.com/Arihans7/realistic-racing-game/releases/download/v1.2.0/RealisticRacingGame-Windows.zip";
 
 function setDownload(url) {
   for (const a of document.querySelectorAll("[data-download]")) a.href = url;
