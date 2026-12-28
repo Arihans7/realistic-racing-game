@@ -258,6 +258,58 @@ func _round_a_wreck(t) -> void:
 			other -= p.v * DT + (20.0 * DT if rude and p.side < 0.0 and other > 25.0 else 0.0)
 			p.step(DT, [{"gap": g, "v": 0.0, "length": 4.5, "still": true}] if g > -30.0 else [], [{"gap": other, "v": 0.0, "length": 4.5}, {"gap": other + 30.0, "v": 12.0, "length": 4.5}] if other > -9.0 else [], LAP, 1.0)
 		t.check(p.s > 1100.0, "%s: it gets past the wreck (%.0f m on)" % ["let through" if not rude else "somebody drives up while it is beside", p.s - 1040.0])
+	# hit by the player while it waits: nobody waits for it any more
+	var hurt := TrafficDriver.new(1000.0, 1, 25.0)
+	for i in 20 * 60: hurt.step(DT, [{"gap": 1040.0 - hurt.s, "v": 0.0, "length": 4.5, "still": true}], [{"gap": 60.0, "v": 20.0, "length": 4.5}], LAP, 1.0)
+	var asked := hurt.pleading
+	hurt.stop()
+	t.check(asked and not hurt.pleading and not hurt.passing and hurt.v == 0.0, "a driver who was hit no longer asks to be let through")
+	# out in the other lane behind the player, who drives the same way there
+	var tail := TrafficDriver.new(1000.0, 1, 25.0)
+	tail.v = 24.0
+	tail.side = -3.0
+	tail._move = TrafficDriver.Move.OUT
+	var hardest := 0.0
+	for i in 60:
+		tail.step(DT, [{"gap": 3.0, "v": 20.0, "length": 4.5}], [{"gap": 50.0, "v": -30.0, "length": 4.5}], LAP, 1.0)
+		hardest = minf(hardest, tail.accel)
+	t.check(hardest > -4.0, "the player drives away in front of it in the other lane: no panic braking (%.1f m/s2)" % hardest)
+	t.check(not tail._free([{"gap": 20.0, "v": -20.0, "length": 4.5}, {"gap": 90.0, "v": 25.0, "length": 4.5}], 4.0, 10.0), "and somebody who comes behind the player still counts")
+	# the car beside it becomes a wreck while it is breaking off
+	var mid := TrafficDriver.new(1000.0, 1, 25.0)
+	mid.v = 7.0
+	mid.side = 0.3
+	mid._move = TrafficDriver.Move.IN
+	for i in 60 * 60:
+		var g := TrafficDriver.gap(mid.s, 1002.0, 1, LAP) - 4.5
+		mid.step(DT, [{"gap": g, "v": 0.0, "length": 4.5, "still": true}] if g > -30.0 else [], [], LAP, 1.0)
+	t.check(mid.s > 1200.0 and absf(mid.side - 3.0) < 0.1, "a car beside it is hit: it drives on (%.0f m)" % (mid.s - 1000.0))
+	# one after the other, until it is no longer allowed: then back in before the next one
+	var greedy := TrafficDriver.new(1000.0, 1, 26.0)
+	greedy.v = 20.0
+	greedy.side = -3.0
+	greedy._move = TrafficDriver.Move.OUT
+	greedy.may_pass = false
+	var next := 1030.0
+	for i in 12 * 60:
+		next += 12.0 * DT
+		greedy.step(DT, [{"gap": next - greedy.s - 4.5, "v": 12.0, "length": 4.5}], [], LAP, 1.0)
+	t.check(greedy.side > 2.9 and greedy.s < next - 6.0, "where overtaking ends it goes back in behind the next one (%.0f m)" % (next - greedy.s))
+	# standing in the middle on the way back into its lane: it must not stay there, for a car that stands cannot steer
+	for how: Array in [["nose to nose with somebody who waits", -0.6, 1.25, {"gap": 2.0, "v": 0.0, "length": 4.5, "left": -3.95, "right": -2.05}],
+			["in front of a wreck in the middle", -1.3, 0.95, {"gap": 10.0, "v": 0.0, "length": 4.5, "still": true, "left": -1.9, "right": -0.1}]]:
+		var back := TrafficDriver.new(1000.0, 1, 25.0)
+		back.side = how[1]
+		back.wide = how[2]
+		back._move = TrafficDriver.Move.IN
+		var o: Dictionary = how[3]
+		var from: float = o.gap
+		var bumped := false
+		for i in 40 * 60:
+			o.gap = from - TrafficDriver.gap(1000.0, back.s, 1, LAP)
+			back.step(DT, [], [o] if o.gap > -20.0 else [], LAP, 1.0)
+			if o.gap < 0.0 and o.gap > -9.0 and back.side - back.wide < o.right and back.side + back.wide > o.left: bumped = true
+		t.check(absf(back.side - 3.0) < 0.1 and back.s > 1100.0 and not bumped, "%s: it gets back into its lane (%.1f m right of the middle) and touches nobody" % [how[0], back.side])
 	# a limit further on is somebody else's sum
 	var slow := TrafficDriver.new(0.0, 1, 30.0)
 	slow.limit = 12.0
@@ -367,12 +419,17 @@ func road(t) -> void:
 	var around := 0.0
 	var started := Time.get_ticks_usec()
 	var spent := 0
+	var present := {}
 	for i in 180 * 120:
 		at = fposmod(at + 38.0 / 120.0, full)
 		_place(all, at, 3.0, 12.0)
 		var before := Time.get_ticks_usec()
 		traffic.advance(1.0 / 120.0)
 		spent += Time.get_ticks_usec() - before
+		for c: TrafficCar in traffic.cars:      # in the very tick it appears
+			if c.on_road and not present.has(c) and i > 0 and c.global_position.distance_to(all[3].global_position) < Traffic.DOT and all[3].is_position_in_frustum(c.global_position): seen.append(snappedf(TrafficDriver.gap(at, c.driver.s, 1, full), 1.0))
+			if c.on_road: present[c] = true
+			else: present.erase(c)
 		if i % 4 != 0: continue
 		for c: TrafficCar in traffic.cars:
 			if not c.on_road: continue
@@ -381,7 +438,6 @@ func road(t) -> void:
 			if not known and i > 0:
 				var ahead := TrafficDriver.gap(at, c.driver.s, 1, full)
 				if ahead > 0.0 and ahead < 349.0: early.append(snappedf(ahead, 1.0))
-				if here.distance_to(all[3].global_position) < Traffic.DOT and all[3].is_position_in_frustum(here): seen.append(snappedf(ahead, 1.0))
 			was[c] = here
 			if c.driver.passing: passes[c] = true
 			elif absf(c.driver.side * c.driver.way - TrafficDriver.LANE) > 0.3: strayed += 1
@@ -536,6 +592,7 @@ func crash(t) -> void:
 		all[0].queue_free()
 		await t.process_frame
 	await _head_on(t)
+	await _manners(t)
 	await _wreck(t)
 
 ## 300 km/h into somebody who comes the other way: a light car, a tall one, the bus.
@@ -566,6 +623,190 @@ func _head_on(t) -> void:
 		t.check(fastest < 110.0 and highest < 9.0, "%s: no explosion (%.0f m/s, %.1f m high)" % [how[0], fastest, highest])
 		t.check(player.global_position.is_finite() and player.global_position.y > -0.5 and player.global_position.y < 2.5, "%s: the player is still in the world (%.1f m high)" % [how[0], player.global_position.y])
 		all[0].queue_free()
+		await t.process_frame
+
+## Metres between two boxes seen from above; less than 0 when they overlap.
+func _between(a: Node3D, half_a: Vector2, b: Node3D, half_b: Vector2) -> float:
+	var d := Vector2(b.global_position.x - a.global_position.x, b.global_position.z - a.global_position.z)
+	var u := Vector2(-a.global_basis.z.x, -a.global_basis.z.z).normalized()
+	var w := Vector2(-b.global_basis.z.x, -b.global_basis.z.z).normalized()
+	var most := -INF
+	for axis: Vector2 in [u, u.orthogonal(), w, w.orthogonal()]:
+		var reach := absf(u.dot(axis)) * half_a.y + absf(u.orthogonal().dot(axis)) * half_a.x + absf(w.dot(axis)) * half_b.y + absf(w.orthogonal().dot(axis)) * half_b.x
+		most = maxf(most, absf(d.dot(axis)) - reach)
+	return most
+
+## The player squeezes past somebody: a miss is a miss, a touch is a touch.
+func near(t) -> void:
+	for how: Array in [[300.0, -1], [130.0, -1], [250.0, 1]]:
+		for clear: float in [0.25, 0.8, -0.4]:
+			var all: Array = await _ring(t)
+			var traffic: Traffic = all[1]
+			var player: Car = all[2]
+			var c: TrafficCar = traffic.cars.filter(func(k): return k.type == &"civic")[0]
+			var half := Vector2(player.spec.size.x, player.spec.size.z) * 0.5
+			var x: float = 3.0 * how[1] - how[1] * (clear + (c.size.x + player.spec.size.x) * 0.5)
+			player.reset_to(all[0].road_transform(100.0).translated_local(Vector3(x, 0, 0)))
+			player.linear_velocity = -player.global_basis.z * how[0] / 3.6
+			for w in player.wheels: w.omega = how[0] / 3.6 / player.spec.wheel_radius
+			player.powertrain.gear = 6
+			for k in traffic.cars: k.set_road(false)
+			c.place(all[0], 100.0 + (14.0 if how[1] < 0 else 8.0), how[1])      # near, for the road bends and the player does not
+			c.driver.v = 20.0
+			var least := INF
+			for i in 60:
+				await t.physics_frame
+				for k in traffic.cars: if k != c: k.set_road(false)
+				if not c.loose: least = minf(least, _between(player, half, c, Vector2(c.size.x, c.size.z) * 0.5))
+			var what := "%d km/h, %s" % [how[0], "head on" if how[1] < 0 else "from behind"]
+			if clear > 0.0: t.check(not c.loose and least > 0.0 and least < clear + 0.5, "%s: passed with %.2f m to spare it drives on" % [what, least])
+			else: t.check(c.loose, "%s: touched it is let go" % what)
+			all[0].queue_free()
+			await t.process_frame
+
+## Near a wreck nobody overtakes those who make way, and nobody drives up to the nose of one who comes round it.
+func _manners(t) -> void:
+	var all: Array = await _ring(t)
+	var ring: Track = all[0]
+	var traffic: Traffic = all[1]
+	traffic.set_physics_process(false)
+	all[2].freeze = true
+	all[2].set_physics_process(false)
+	all[2].global_transform = ring.road_transform(300.0).translated_local(Vector3(9, 0.5, 0))      # nearby, or the wreck is cleared away
+	all[3].global_transform = ring.road_transform(300.0).translated_local(Vector3(9, 2, 4))
+	var of := func(id): return traffic.cars.filter(func(k): return k.type == id)[0]
+	var wreck: TrafficCar = of.call(&"civic")
+	var slow: TrafficCar = of.call(&"van")
+	var quick: TrafficCar = of.call(&"crown")
+	var wide: TrafficCar = of.call(&"fuso")
+	var tick := func(secs: float, who: Array, each: Callable):
+		for i in int(secs * 120.0):
+			for k in traffic.cars: if k.on_road and not k in who: k.set_road(false)
+			traffic.advance(1.0 / 120.0)
+			each.call()
+	for thing in traffic._things: thing.there = true      # placed by hand
+	for there: bool in [false, true]:
+		for k in traffic.cars: k.set_road(false)
+		if there:
+			wreck.place(ring, 420.0, 1)
+			wreck.release()
+			wreck.freeze = true
+		slow.place(ring, 120.0, 1)
+		slow.driver.wish = 12.0
+		slow.driver.v = 12.0
+		quick.place(ring, 100.0, 1)
+		quick.driver.wish = 26.0
+		quick.driver.v = 12.0
+		var went := [false]
+		tick.call(14.0, [slow, quick] + ([wreck] if there else []), func(): went[0] = went[0] or quick.driver.side < 1.0)
+		t.check(went[0] != there, "a slow car in front, %s: %s" % ["a wreck further on" if there else "a free road", "it stays behind" if there else "it overtakes"])
+	for k in traffic.cars: k.set_road(false)
+	wreck.place(ring, 53.0, 1)
+	wreck.release()
+	wreck.freeze = true
+	wide.place(ring, 60.0, 1)
+	wide.driver.side = -1.9
+	wide.driver.wish = 0.01
+	wide.driver._move = TrafficDriver.Move.IN
+	wide.driver.passing = true
+	quick.place(ring, 160.0, -1)
+	all[2].global_transform = ring.road_transform(100.0).translated_local(Vector3(9, 0.5, 0))
+	quick.driver.v = 15.0
+	tick.call(20.0, [wide, quick, wreck], func():      # stuck there
+		wide.driver.side = -1.9
+		wide.driver.v = 0.0)
+	var left: float = absf(TrafficDriver.gap(wide.driver.s, quick.driver.s, 1, ring.length())) - (wide.size.z + quick.size.z) * 0.5
+	t.check(quick.driver.v < 0.1 and left > 6.0, "somebody comes round a wreck: it leaves them room to steer back (%.1f m)" % left)
+	ring.queue_free()
+	await t.process_frame
+
+func round_wreck(t) -> void: await _round(t, false)
+func round_player(t) -> void: await _round(t, true)
+
+## Something stands on the road at all sorts of places and angles: nobody drives through it, and who can gets past.
+func _round(t, by_player: bool) -> void:
+	for x: float in [0.5, 1.0, 1.5, 2.2, 3.0]:
+		for turned: float in [0.0, 0.6, PI / 2.0]:
+			seed(5)
+			var all: Array = await _ring(t)
+			var ring: Track = all[0]
+			var traffic: Traffic = all[1]
+			var player: Car = all[2]
+			player.freeze = true
+			player.set_physics_process(false)
+			traffic.set_physics_process(false)
+			all[3].global_transform = ring.road_transform(0.0).translated_local(Vector3(9, 2, 4))
+			for k in traffic.cars: k.set_road(false)
+			var at := ring.road_transform(60.0) * Transform3D(Basis(Vector3.UP, turned), Vector3(x, 0, 0))
+			var body: Node3D = player
+			var half := Vector2(player.spec.size.x, player.spec.size.z) * 0.5
+			if by_player: player.global_transform = at.translated(Vector3.UP * 0.5)
+			else:
+				var c := traffic.cars[0]
+				c.place(ring, 60.0, 1)
+				c.release()
+				c.freeze = true
+				c.global_transform = at
+				body = c
+				half = Vector2(c.size.x, c.size.z) * 0.5
+			var least := INF
+			var hit := {}
+			var was := {}
+			var got := {1: 0, -1: 0}
+			for i in 120 * 45:
+				traffic.advance(1.0 / 120.0)
+				if i % 4: continue
+				for k: TrafficCar in traffic.cars:
+					if k == body or not k.on_road: continue
+					if k.loose:
+						hit[k] = k.type
+						k.set_road(false)
+						continue
+					var g: float = TrafficDriver.gap(60.0, k.driver.s, k.driver.way, ring.length())
+					if was.get(k, 99.0) < 0.0 and g >= 0.0 and g < 20.0: got[k.driver.way] += 1
+					was[k] = g
+					if absf(g) < 20.0: least = minf(least, _between(body, half, k, Vector2(k.size.x, k.size.z) * 0.5))
+			var who := "%s %.1f m right of the middle, turned by %d degrees" % ["player" if by_player else "wreck", x, roundi(rad_to_deg(turned))]
+			t.check(least > 0.05 and hit.is_empty(), "%s: nobody touches it (%.2f m at least, %s)" % [who, least, hit.values()])
+			if x >= 1.0: t.check(got[1] >= 1 and got[-1] >= 1, "%s: %d get past it, %d the other way" % [who, got[1], got[-1]])
+			ring.queue_free()
+			await t.process_frame
+
+## On the real lap, where nobody may overtake: a wreck is passed there too, and nobody waits for one who does not go.
+func closed(t) -> void:
+	for at: float in [3000.0, 1700.0]:
+		seed(1)
+		var all: Array = await _lap(t)
+		var lap: Track = all[0]
+		var traffic: Traffic = all[1]
+		_place(all, at - 40.0, 9.0)
+		await t.physics_frame      # until then the tunnel and the hills hide nobody
+		traffic.player = all[2]
+		var c := traffic.cars[0]
+		c.set_road(false)
+		c.place(lap, at, 1)
+		c.release()
+		c.freeze = true
+		var got := {1: 0, -1: 0}
+		var was := {}
+		var stood := {}
+		var longest := {1: 0.0, -1: 0.0}
+		var through := 0
+		for i in 120 * 120:
+			traffic.advance(1.0 / 120.0)
+			if i % 4: continue
+			for k: TrafficCar in traffic.cars:
+				if k == c or not k.on_road: continue
+				var g: float = TrafficDriver.gap(at, k.driver.s, k.driver.way, lap.length())
+				if was.get(k, 99.0) < 0.0 and g >= 0.0 and g < 20.0: got[k.driver.way] += 1
+				was[k] = g
+				if absf(g) < 12.0 and _between(c, Vector2(c.size.x, c.size.z) * 0.5, k, Vector2(k.size.x, k.size.z) * 0.5) < 0.0: through += 1
+				stood[k] = stood.get(k, 0.0) + 4.0 / 120.0 if k.driver.v < 0.5 and g < 0.0 else 0.0
+				longest[k.driver.way] = maxf(longest[k.driver.way], stood[k])
+		var where := "wreck in the %s" % ("tunnel" if at < 2000.0 else "bends")
+		t.check(got[1] >= 3 and through == 0, "%s: %d get past it in two minutes, nobody through it" % [where, got[1]])
+		t.check(got[-1] >= 3 and longest[-1] < 25.0, "%s: %d come the other way, none stands longer than %.0f s" % [where, got[-1], longest[-1]])
+		lap.queue_free()
 		await t.process_frame
 
 func _wreck(t) -> void:
@@ -642,6 +883,8 @@ func life(t) -> void:
 	t.check(out.call().all(func(c): return c.lit.x == 0.0), "no headlamps on a clear day")
 	var c: TrafficCar = out.call()[0]
 	for side: int in [-1, 1]:
+		c.driver.blink = 0
+		c.lamps(0.0, false)      # it may have been indicating just now
 		c.driver.blink = side
 		var n := 0
 		var was := 0.0
@@ -692,11 +935,11 @@ func life(t) -> void:
 	player.global_transform = ring.road_transform(place) * Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 0.6, 0))
 	cam.global_transform = ring.road_transform(place).translated_local(Vector3(9, 2, 4))
 	traffic.make_room()
-	var stood := [0.0]
+	var stood := {}
 	var first := [-1.0]
 	tick.call(25.0, func():
-		if c.driver.v < 0.5: stood[0] += 1.0 / 120.0
-		if first[0] < 0.0 and traffic.voices.any(func(v): return v.honking()): first[0] = stood[0])
+		for k in traffic.cars: stood[k] = stood.get(k, 0.0) + 1.0 / 120.0 if k.on_road and k.driver.v < 0.5 else 0.0
+		if first[0] < 0.0 and traffic.voices.any(func(v): return v.honking()): first[0] = stood.values().max())
 	t.check(first[0] >= 2.9 and first[0] < 8.0, "after %.1f s of standing somebody sounds the horn" % first[0])
 
 	# hazard lights

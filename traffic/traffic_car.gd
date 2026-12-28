@@ -173,16 +173,20 @@ func place(track: Track, at: float, way: int) -> void:
 	var wish: Vector2 = TYPES[type].wish
 	driver = TrafficDriver.new(at, way, randf_range(wish.x, wish.y))
 	driver.length = size.z
+	driver.wide = size.x * 0.5
+	driver.room = track.half_width - size.x * 0.5 - 0.2
 	_was_side = driver.side
 	_yaw = 0.0
 	_nod = Vector2.ZERO
 	_waited = 0.0
 	horn = 0.0
+	lit = Vector4.ZERO
 	var colour: Color = PAINTS[type].pick_random()
 	var dirt := randf_range(0.03, 0.35)
 	for m in _drawn:
 		m.set_instance_shader_parameter("paint", colour)
 		m.set_instance_shader_parameter("dirt", dirt)
+		m.set_instance_shader_parameter("lit", lit)
 	_to = _pose(track)
 	_from = _to
 	global_transform = _to
@@ -253,8 +257,7 @@ func release() -> void:
 	angular_velocity = Vector3.ZERO
 	_since = 0.0
 	_calm = 0.0
-	driver.v = 0.0
-	driver.blink = 0
+	driver.stop()
 
 ## The box around it as seen from above, for telling who is about to touch whom: middle, forward, half size.
 func outline() -> Array:

@@ -8,7 +8,7 @@ const MIX: Array[StringName] = [&"civic", &"prado", &"crown", &"fuso", &"victori
 const SLICES := 4             # ticks between two decisions of one driver
 const STEP := 10.0            # metres between two entries of the road's tables
 const AHEAD := Vector2(360.0, 1500.0)      # metres in front of the player where cars appear
-const BEHIND := Vector2(220.0, 700.0)
+const BEHIND := Vector2(220.0, 400.0)     # not beyond FORGET
 const FORGET := Vector2(1800.0, 420.0)     # ahead and behind: further away they may go
 const ROOM := 60.0            # nobody this near when the player lands somewhere
 const NOTICE := 400.0
@@ -159,19 +159,29 @@ func _touch(at: Vector3, way: Vector3, half: Vector2, v: Vector3, who: TrafficCa
 		if there.length_squared() > 400.0 or there.y > 2.0 or there.y < -c.size.y - 1.0: continue
 		var forward := -c.global_basis.z
 		var its := forward * c.driver.v
-		var apart := gap_between(there, way, half, forward, Vector2(c.size.x, c.size.z) * 0.5)
-		if apart < 0.04 + (v - its).length() * dt * 1.6: c.release()
+		if meets(there, way, half, forward, Vector2(c.size.x, c.size.z) * 0.5, its - v, dt * 1.6): c.release()
 
-## Metres between two boxes seen from above; less than 0 when they overlap. there: from the first to the second.
-static func gap_between(there: Vector3, way_a: Vector3, half_a: Vector2, way_b: Vector3, half_b: Vector2) -> float:
+## Whether two boxes, seen from above, touch within so many seconds. there: from the first to the second, v: how the second moves
+## as the first sees it. They touch when they overlap on all four axes at the same moment.
+static func meets(there: Vector3, way_a: Vector3, half_a: Vector2, way_b: Vector3, half_b: Vector2, v: Vector3, secs: float) -> bool:
 	var d := Vector2(there.x, there.z)
 	var a := Vector2(way_a.x, way_a.z).normalized()
 	var b := Vector2(way_b.x, way_b.z).normalized()
-	var most := -INF
+	var moves := Vector2(v.x, v.z)
+	var from := 0.0
+	var to := secs
 	for axis: Vector2 in [a, a.orthogonal(), b, b.orthogonal()]:
-		var reach := absf(a.dot(axis)) * half_a.y + absf(a.orthogonal().dot(axis)) * half_a.x + absf(b.dot(axis)) * half_b.y + absf(b.orthogonal().dot(axis)) * half_b.x
-		most = maxf(most, absf(d.dot(axis)) - reach)
-	return most
+		var reach := absf(a.dot(axis)) * half_a.y + absf(a.orthogonal().dot(axis)) * half_a.x + absf(b.dot(axis)) * half_b.y + absf(b.orthogonal().dot(axis)) * half_b.x + 0.04
+		var at := d.dot(axis)
+		var speed := moves.dot(axis)
+		if absf(speed) < 0.001:
+			if absf(at) > reach: return false
+			continue
+		var one := (-reach - at) / speed
+		var two := (reach - at) / speed
+		from = maxf(from, minf(one, two))
+		to = minf(to, maxf(one, two))
+	return from <= to
 
 ## A wreck: the others steer round it, and once nobody looks it is cleared away.
 func _watch(c: TrafficCar, index: int, eye: Vector3) -> void:
@@ -208,6 +218,7 @@ func _think(c: TrafficCar, index: int, dt: float, eye: Vector3) -> void:
 	var half := c.size.z * 0.5
 	var chased := false
 	var asked := false
+	var trouble := false      # something stands about further on
 	var blocked := false      # by the player
 	for i in _things.size():
 		var o := _things[i]
@@ -221,20 +232,25 @@ func _think(c: TrafficCar, index: int, dt: float, eye: Vector3) -> void:
 		if g < -o.half_long - half and (o.car == null or o.car.driver.passing):
 			# somebody much faster behind, or already overtaking: stay in the lane
 			if v > d.v + 4.0 and -g < (v - d.v) * 7.0 + 15.0: chased = true
-		var other := {"gap": gap, "v": v, "length": o.half_long * 2.0, "still": o.still}
+		var other := {"gap": gap, "v": v, "length": o.half_long * 2.0, "still": o.still, "left": o.x * way - o.half_wide, "right": o.x * way + o.half_wide}
+		if o.still and gap > 0.0: trouble = true
+		if o.car and not o.car.loose and o.car.driver.way != way and o.car.driver.passing: other.stand = TrafficDriver.BERTH      # it must steer back past us
 		if absf(o.x - lane) < o.half_wide + wide:
 			var turning_back := v < -1.0 and o.car != null and not o.car.loose and o.car.driver.passing and gap > (d.v - v) * 4.0      # it will be gone by then
 			if not turning_back: ahead.append(other)
-			if o.car == null and gap > -1.0 and gap < 18.0 and d.v < 0.5: blocked = true
-		if o.car and o.car.driver.pleading and o.car.driver.way != way and gap > LET_BY and d.yielded < 14.0 and gap - LET_BY > d.v * d.v / 7.0:
+			if o.car == null and gap > -1.0 and gap < TrafficDriver.FAR_BERTH + 3.0 and d.v < 0.5: blocked = true
+		if o.car and not o.car.loose and o.car.driver.pleading and o.car.driver.way != way and gap > LET_BY and d.yielded < 14.0 and gap - LET_BY > d.v * d.v / 7.0:
 			asked = true      # somebody waits at a wreck: stop short and let them through
 			ahead.append({"gap": gap - LET_BY, "v": 0.0, "length": 1.0})
-		if absf(o.x + lane) < o.half_wide + wide:
-			coming.append({"gap": gap, "v": -v, "length": o.half_long * 2.0, "still": o.still})
+		if absf(o.x + lane) < o.half_wide + wide or (o.still and absf(o.x) < TrafficDriver.LANE and absf(o.x - lane) >= o.half_wide + wide):
+			var against := other.duplicate()      # in the other lane, or in the middle between the two
+			against.v = -v
+			coming.append(against)
 	var k := int(d.s / STEP) % _radius.size()
 	d.limit = _limit[way][k]
 	d.radius = _radius[k]
-	d.may_pass = _open[way][k] == 1 and not chased
+	d.may_pass = _open[way][k] == 1 and not trouble
+	d.chased = chased
 	d.yielded = d.yielded + dt if asked and d.v < 2.0 else maxf(d.yielded - dt * 0.3, 0.0)
 	d.step(dt, ahead, coming, _lap, _grip)
 	c.wait(dt, blocked)
@@ -352,7 +368,8 @@ func _bring_one() -> void:
 		if front and way == facing and speed < 12.0 and randf() < 0.7: continue      # they would only drive away
 		var s := fposmod(_me.s + d * facing, _lap)
 		if not _empty(s, way, c.size.z): continue
-		if not hidden(track.road_transform(s).origin): continue
+		var lane := TrafficDriver.LANE * way
+		if not hidden(track.road_transform(s + c.size.z * 0.5) * Vector3(lane, 0, 0)) or not hidden(track.road_transform(s - c.size.z * 0.5) * Vector3(lane, 0, 0)): continue
 		c.place(track, s, way)
 		c.driver.v = minf(c.driver.wish, _limit[way][int(s / STEP) % _radius.size()]) * (0.8 if _grip < 0.95 else 1.0) * 0.95
 		var t := _things[cars.find(c)]
