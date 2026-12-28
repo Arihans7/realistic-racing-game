@@ -18,6 +18,9 @@ static var _shown := true
 static func show_all(on: bool) -> void:
 	_shown = on
 
+static func shown() -> bool:
+	return _shown
+
 func _ready() -> void:
 	car = get_parent()
 	for i in car.wheels.size():
@@ -116,7 +119,7 @@ func _process(dt: float) -> void:
 		_wait = 0.07
 		sparks(car.touch_at, car.linear_velocity * 0.7)
 
-func _emitter(amount: int, life: float) -> GPUParticles3D:
+static func _emitter(amount: int, life: float) -> GPUParticles3D:
 	var g := GPUParticles3D.new()
 	g.amount = amount
 	g.lifetime = life
@@ -126,6 +129,11 @@ func _emitter(amount: int, life: float) -> GPUParticles3D:
 	return g
 
 func _make_smoke() -> GPUParticles3D:
+	var g := smoke_emitter()
+	add_child(g)
+	return g
+
+static func smoke_emitter() -> GPUParticles3D:
 	var g := _emitter(120, 1.7)
 	g.amount_ratio = 0.0
 	g.emitting = false
@@ -159,14 +167,18 @@ func _make_smoke() -> GPUParticles3D:
 	var quad := QuadMesh.new()
 	quad.material = m
 	g.draw_pass_1 = quad
-	add_child(g)
 	return g
 
 func spraying() -> bool:
 	return _spray.any(func(p): return p.emitting)
 
 func _make_spray() -> GPUParticles3D:
-	var g := _make_smoke()
+	var g := spray_emitter()
+	add_child(g)
+	return g
+
+static func spray_emitter() -> GPUParticles3D:
+	var g := smoke_emitter()
 	g.amount = 150
 	g.lifetime = 1.25
 	var p: ParticleProcessMaterial = g.process_material

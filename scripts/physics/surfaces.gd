@@ -60,6 +60,10 @@ static func sheltered(at: Vector3) -> bool:
 			return (i > 0 or along >= 0.0) and (i < _roof.size() - 2 or along <= 1.0)
 	return false
 
+## Grip of the open road in this weather, 1 when dry.
+static func weather_grip() -> float:
+	return _now[&"tarmac"].mu if _now.has(&"tarmac") else 1.0
+
 ## What the tyre finds there in this weather, by name ...
 static func under(id: StringName, at: Vector3) -> StringName:
 	if id != &"tarmac" or maxf(_wet, _dust) < 0.4 or sheltered(at): return id

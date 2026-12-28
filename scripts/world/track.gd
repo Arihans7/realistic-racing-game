@@ -6,6 +6,7 @@ var curve: Curve3D
 var half_width := 6.0
 var spawn := Transform3D.IDENTITY
 var light: WorldLight
+var traffic: Traffic      # only where other cars drive
 var first_weather: StringName = &"sunny"      # until the player chooses
 
 func length() -> float:
@@ -14,6 +15,14 @@ func length() -> float:
 ## Sideways lean of the road at this distance round the lap, in radians; + leans right.
 func bank(_offset: float) -> float:
 	return 0.0
+
+## Curvature of the road in 1/m; + bends right.
+func bend(_offset: float) -> float:
+	return 0.0
+
+## From where to where the tunnel reaches, in metres round the lap.
+func tunnel() -> Vector2:
+	return Vector2(INF, INF)
 
 ## On the road's centre line: -Z along the lap, Y straight out of the tarmac.
 func road_transform(offset: float) -> Transform3D:

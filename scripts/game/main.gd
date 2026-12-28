@@ -88,6 +88,7 @@ func load_car(id: StringName) -> void:
 	controls.car = car
 	hud.car = car
 	weather.car = car
+	if track.traffic: track.traffic.player = car
 	camera.car = car
 	camera.snap()
 	camera.make_current()
@@ -136,6 +137,7 @@ func open_menu() -> void:
 ## Back on the road at the nearest point, upright and facing along the lap.
 func reset_car() -> void:
 	car.reset_to(track.recover(car.global_position))
+	if track.traffic: track.traffic.make_room()
 	camera.snap()
 
 func _physics_process(_dt: float) -> void:

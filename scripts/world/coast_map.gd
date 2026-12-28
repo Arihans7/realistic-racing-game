@@ -43,6 +43,8 @@ func _ready() -> void:
 	add_child(scatter)
 	scatter.build()
 	print("coast: ready after %d ms" % (Time.get_ticks_msec() - t))
+	traffic = Traffic.new(self)
+	add_child(traffic)
 	Components.register(&"procedural_generation", func(on):
 		scatter.visible = on
 		shore.visible = on)
@@ -83,6 +85,12 @@ func take_weather(w: Dictionary) -> void:
 
 func bank(offset: float) -> float:
 	return layout.bank(offset)
+
+func bend(offset: float) -> float:
+	return layout.bend(offset)
+
+func tunnel() -> Vector2:
+	return CoastLayout.TUNNEL
 
 func is_lost(at: Vector3) -> bool:
 	return super(at) or at.y < -0.4 or at.y < terrain.height(at.x, at.z) - 4.0

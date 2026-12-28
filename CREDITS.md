@@ -17,6 +17,19 @@ Changes to the rally car: badges and lettering removed, triangles reduced from 1
 
 Changes to the 6x6: badges and lettering removed, triangles reduced from 4.77 to 0.30 million, brought to the real car's size, own calipers and grille meshes, a cabin built from scratch, new materials, baked shading (`tools/prepare_offroad.py`, `tools/car_pictures.py`).
 
+## Traffic
+Reduced, repainted and without badges by `tools/prepare_traffic.py`; the wheels of the Crown and the horn (`tools/build_horn.py`) are our own.
+
+| Work | Author | Source | Licence | Used in |
+|---|---|---|---|---|
+| "2006 Mitsubishi Fuso" | tonielpro520 | https://sketchfab.com/3d-models/2006-mitsubishi-fuso-34ade13df9c543d3b5709b2f2f971b2e | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/fuso` |
+| "[FREE] Ford Crown Victoria 2005" | Velrifea | https://sketchfab.com/3d-models/free-ford-crown-victoria-2005-91b2d4d7fe5b4197928c2f0315e24a67 | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/victoria` |
+| "Generic Town Bus" | own.guest | https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/bus` |
+| "Honda Civic Type R -98 (Free Asset)" | tiedtke | https://sketchfab.com/3d-models/honda-civic-type-r-98-free-asset-b9604dd71c6546ec842702682019492a | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/civic` |
+| "Retro Van" | zhe_kan | https://sketchfab.com/3d-models/retro-van-d13774f6fab545169390107eaedff77b | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/van` |
+| "Tayota Prado 2010 3D Model" | Betier Models | https://sketchfab.com/3d-models/tayota-prado-2010-3d-model-acca60013e8b4adaaa0823389525b5b2 | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/prado` |
+| "Toyota Crown Super Deluxe Mild Hybrid" | Andrasfi Games | https://sketchfab.com/3d-models/toyota-crown-super-deluxe-mild-hybrid-6e357d856df44d98a615cac1d0c30b56 | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) (credit required) | `assets/cars/traffic/crown` |
+
 ## Skies, materials, rocks and plants (Poly Haven)
 | Asset | Author | Link | Licence | Files |
 |---|---|---|---|---|

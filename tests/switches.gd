@@ -4,7 +4,7 @@ extends SceneTree
 ## Where each one shows best: metres round the lap, right, up, look right, look up (degrees), field of view.
 const SPOTS := {&"light_baking": [1720, 0, 2, 0, 0, 60], &"occlusion_culling": [1720, 0, 2, 0, 0, 60], &"wave_shader": [1000, -45, 25, -75, -12, 60], &"billboard_imposters": [4900, 4, 9, 30, -2, 14],
 	&"soft_shadows": [3300, 3, 2, -20, -6, 60], &"ambient_occlusion": [4300, -13, 1.2, 0, -25, 40], &"object_pooling": [3300, 2.5, 2, 0, -12, 40],
-	&"atmospheric_scattering": [1000, -45, 40, 20, -4, 50], &"weather_effects": [3300, 0, 2, 0, 2, 60], &"wet_reflections": [3300, 0, 1.6, 0, -8, 60], &"volumetric_light": [2150, -9, 3, -60, 0, 60]}
+	&"atmospheric_scattering": [1000, -45, 40, 20, -4, 50], &"weather_effects": [3300, 0, 2, 0, 2, 60], &"wet_reflections": [3300, 0, 1.6, 0, -8, 60], &"volumetric_light": [2150, -9, 3, -60, 0, 60], &"traffic": [3300, 0, 2, 0, -3, 60]}
 const W := 192
 const H := 108
 var game
@@ -71,6 +71,13 @@ func _initialize() -> void:
 		if id == &"object_pooling":
 			var marks: SkidMarks = get_first_node_in_group(&"skid_marks")
 			for i in 60: marks.lay(1, game.track.road_transform(3304 + i * 0.5) * Vector3(2.5, 0, 0), Vector3.UP, 0.3, 1.0, false)
+		if id == &"traffic":
+			game.track.traffic.make_room()
+			for i in 4:
+				var c: TrafficCar = game.track.traffic.cars[i]
+				c.place(game.track, 3300.0 + 14.0 + i * 8.0, 1 if i % 2 == 0 else -1)
+				c.driver.v = 0.0
+				c.driver.wish = 0.01
 		for i in 50: await process_frame
 		paused = true    # wind, clouds and waves stand still, so only the switch can change the picture
 		for i in 40: await process_frame

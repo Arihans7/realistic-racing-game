@@ -17,7 +17,21 @@ func measure(secs := 1.0) -> Vector2:
 func place(f: float) -> void:
 	game.car.reset_to(game.track.road_transform(f * game.track.length()))
 	game.camera.snap()
+	crowd()
 	for i in 30: await process_frame
+
+## The dearest traffic there can be: everybody close to the player, both ways.
+func crowd() -> void:
+	var traffic: Traffic = game.track.traffic
+	if traffic == null or traffic.cars.is_empty(): return
+	traffic.make_room()
+	var at: float = game.track.curve.get_closest_offset(game.car.global_position)
+	for i in traffic.cars.size():
+		var c := traffic.cars[i]
+		c.set_road(false)
+		c.place(game.track, fposmod(at + 14.0 + i * 9.0, game.track.length()), 1 if i % 2 == 0 else -1)
+		c.driver.v = 0.0
+		c.driver.wish = 0.01
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -48,6 +62,7 @@ func _initialize() -> void:
 		Components.set_on(id, false)
 		var m := await measure(0.9)
 		Components.set_on(id, true)
+		if id == &"traffic": crowd()
 		print("  %-24s costs %5.2f ms" % [id, base.x - m.x])
 	var again := await measure()
 	print("WORST %.2f ms at lap %.2f, repeat %.2f ms, %s" % [base.x, worst, again.x, "reliable" if absf(again.x - base.x) < base.x * 0.05 else "UNRELIABLE, run again"])
@@ -75,4 +90,8 @@ func _initialize() -> void:
 	var t := Time.get_ticks_usec()
 	for i in 600: game.car._physics_process(1.0 / 120.0)
 	print("car physics %.2f ms per tick (120 ticks a second)" % ((Time.get_ticks_usec() - t) / 600000.0))
+	if game.track.traffic:
+		t = Time.get_ticks_usec()
+		for i in 600: game.track.traffic.advance(1.0 / 120.0)
+		print("traffic %.2f ms per tick (limit 0.6)" % ((Time.get_ticks_usec() - t) / 600000.0))
 	quit()
