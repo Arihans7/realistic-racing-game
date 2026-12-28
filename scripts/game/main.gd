@@ -64,13 +64,14 @@ func load_car(id: StringName) -> void:
 	if car:
 		car.queue_free()
 		remove_child(car)
-	car = Car.new()
-	car.spec = CarSpec.make(id)
+	var spec := CarSpec.make(id)
+	car = Bike.new() if spec.bike else Car.new()
+	car.spec = spec
 	add_child(car)
 	car.add_to_group(&"cars")
 	var detailed := CarModel.has(id)
 	if detailed:
-		model = CarModel.new()
+		model = BikeModel.new() if spec.bike else CarModel.new()
 		model.paint_index = paint_index
 		car.add_child(model)
 	else:

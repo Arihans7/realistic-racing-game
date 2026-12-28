@@ -4,14 +4,15 @@ extends Node3D
 ## The model's origin lies on the road under the centre of gravity (see tools/prepare_*.py).
 
 const SCENES := {&"supercar": "res://assets/cars/supercar/supercar.glb", &"gt": "res://assets/cars/gt/gt.glb",
-	&"rally": "res://assets/cars/rally/rally.glb", &"offroad": "res://assets/cars/offroad/offroad.glb"}
+	&"rally": "res://assets/cars/rally/rally.glb", &"offroad": "res://assets/cars/offroad/offroad.glb",
+	&"s1000rr": "res://assets/cars/s1000rr/s1000rr.glb", &"ninja": "res://assets/cars/ninja/ninja.glb"}
 const RIMS := {&"gt": Color(0.075, 0.077, 0.082), &"rally": Color(0.78, 0.78, 0.76), &"offroad": Color(0.045, 0.046, 0.048)}      # wheels of their own colour; the others follow the paint
 const PAINTS := [
 	["Goblin green", Color(0.10, 0.36, 0.05)], ["Sunset orange", Color(0.80, 0.27, 0.01)], ["Signal red", Color(0.58, 0.015, 0.012)], ["Deep blue", Color(0.02, 0.09, 0.42)],
 	["Pearl white", Color(0.80, 0.81, 0.80)], ["Graphite", Color(0.17, 0.18, 0.20)], ["Solar yellow", Color(0.88, 0.60, 0.01)], ["Violet", Color(0.24, 0.04, 0.38)],
 ]
-const FIRST_PAINT := {&"gt": 3, &"rally": 1, &"offroad": 4}
-const CORNERS := {4: ["FL", "FR", "RL", "RR"], 6: ["FL", "FR", "ML", "MR", "RL", "RR"]}      # by number of wheels, in the order of Car.wheels
+const FIRST_PAINT := {&"gt": 3, &"rally": 1, &"offroad": 4, &"s1000rr": 3, &"ninja": 0}
+const CORNERS := {2: ["F", "R"], 4: ["FL", "FR", "RL", "RR"], 6: ["FL", "FR", "ML", "MR", "RL", "RR"]}      # by number of wheels, in the order of Car.wheels
 const SOILING := {&"sand": 0.022, &"gravel": 0.016, &"mud": 0.06, &"grass": 0.010, &"tarmac": 0.0002, &"wet": 0.002, &"dusty": 0.006}   # per second at 30 m/s
 const DISC_HEAT := 2000.0     # joules to warm one disc's surface by a degree
 const PROBE_FRAMES := 8       # the reflection is redrawn one side per frame, so it needs six
@@ -33,7 +34,7 @@ var _head := ShaderMaterial.new()
 var _steering: Node3D
 var _steering_rest: Basis
 var _screen := SubViewport.new()
-var _dials := CarDials.new()
+var _dials: CarDials
 var _probe := ReflectionProbe.new()
 var _frame := 0
 var _drops: MeshInstance3D       # the glass as seen from inside in the rain
@@ -184,10 +185,11 @@ func _make_materials() -> void:
 	part("Glass").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _make_dials() -> void:
-	_screen.size = Vector2i(800, 216)
+	_screen.size = Vector2i(800, 216) if not car.spec.bike else Vector2i(640, 384)
 	_screen.disable_3d = true
 	_screen.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_screen)
+	if _dials == null: _dials = CarDials.new()
 	_dials.car = car
 	_dials.size = _screen.size
 	_dials.process_mode = Node.PROCESS_MODE_DISABLED
@@ -216,7 +218,7 @@ func _make_probe() -> void:
 func _make_ground_shade() -> void:
 	var d := Decal.new()
 	d.texture_albedo = load(SCENES[car.spec.id].get_base_dir() + "/ground_shade.png")
-	d.size = Vector3(9.6, 0.9, 9.6)
+	d.size = Vector3(9.6, 0.9, 9.6) if not car.spec.bike else Vector3(3.2, 0.5, 3.2)
 	d.albedo_mix = 0.85
 	d.upper_fade = 0.4
 	d.lower_fade = 0.4
@@ -227,6 +229,9 @@ func _make_ground_shade() -> void:
 var _headlight: SpotLight3D
 
 func _make_headlight() -> void:
+	_add_headlight(_model.position + Vector3(0, 0.52, part("Lights_Head").mesh.get_aabb().position.z - 0.05))
+
+func _add_headlight(at: Vector3) -> void:
 	var l := SpotLight3D.new()
 	l.light_color = Color(0.88, 0.94, 1.0)
 	l.light_energy = 5.0
@@ -237,7 +242,7 @@ func _make_headlight() -> void:
 	l.spot_angle_attenuation = 1.6
 	l.light_cull_mask = 0xFFFFF & ~2
 	add_child(l)
-	l.position = _model.position + Vector3(0, 0.52, part("Lights_Head").mesh.get_aabb().position.z - 0.05)
+	l.position = at
 	l.rotation.x = deg_to_rad(-3.5)
 
 ## Where the windscreen stands, on the model: middle of its lower and upper edge, half its width at the bottom.

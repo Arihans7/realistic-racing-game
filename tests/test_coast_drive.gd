@@ -131,11 +131,11 @@ func edges() -> void:
 	for kmh in [108.0, 162.0]:
 		var runs := []
 		for mouth in [CoastLayout.TUNNEL.x, CoastLayout.TUNNEL.y]:
-			for id in CarSpec.IDS:
+			for id in CarSpec.IDS.filter(func(x): return not CarSpec.make(x).bike):
 				for side in [-5.9, -5.3, 5.3, 5.9]: runs.append([id, mouth - 30.0, side, side, 65.0])
 		await along(runs, kmh, "past the tunnel mouths at the road's edge")
 		runs = []
-		for id in CarSpec.IDS:
+		for id in CarSpec.IDS.filter(func(x): return not CarSpec.make(x).bike):
 			for s in [-1.0, 1.0]: runs.append([id, 1650.0, s * 3.8, s * 6.3, 60.0])
 		await along(runs, kmh, "drifting onto the walkway inside")
 	# a car scraping along catches where one solid ends and the next begins, so there must be no such joint
@@ -154,7 +154,7 @@ func edges() -> void:
 		var side: float = (map.road_transform(d).affine_inverse() * x.origin).x
 		if side < 0.0 and CoastLayout.within(d, RoadBuilder.RAIL + Vector2(-20, 20)) or boards.size() >= 12: continue     # behind the guard rail
 		if not boards.is_empty() and absf(d - 14.0 - boards[-1][1]) < 100.0: continue
-		for id in CarSpec.IDS: boards.append([id, d - 14.0, side, side, 18.0])
+		for id in CarSpec.IDS.filter(func(x): return not CarSpec.make(x).bike): boards.append([id, d - 14.0, side, side, 18.0])
 	await along(boards, 90.0, "through an arrow board")
 
 ## runs: [car, start, sideways at the start, sideways at the end, metres to go]. All at once; the cars pass through each other.

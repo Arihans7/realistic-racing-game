@@ -6,6 +6,7 @@ extends RigidBody3D
 class Wheel:
 	var local := Vector3.ZERO     # wheel centre at rest
 	var front := false
+	var radius := 0.34
 	var share := 0.0              # share of drive torque
 	var omega := 0.0
 	var angle := 0.0              # rolling angle, for the visual
@@ -98,9 +99,10 @@ func _setup() -> void:
 	_add_body_shapes()
 	for i in spec.wheel_count():
 		var w := Wheel.new()
-		w.front = i < 2
-		var x := spec.track * 0.5 * (-1.0 if i % 2 == 0 else 1.0)
-		w.local = Vector3(x, spec.wheel_radius - spec.cg_height, -a if w.front else b + (i / 2 - 1 - (spec.rear_axles - 1) * 0.5) * spec.axle_gap)
+		w.front = i < spec.abreast()
+		w.radius = spec.front_radius if w.front and spec.front_radius > 0.0 else spec.wheel_radius
+		var x := 0.0 if spec.bike else spec.track * 0.5 * (-1.0 if i % 2 == 0 else 1.0)
+		w.local = Vector3(x, w.radius - spec.cg_height, -a if w.front else b + (i / spec.abreast() - 1 - (spec.rear_axles - 1) * 0.5) * spec.axle_gap)
 		w.surf = Surfaces.get_surface(&"tarmac")
 		wheels.append(w)
 
@@ -277,7 +279,7 @@ func _traction_control(dt: float) -> float:
 	var worst := 0.0
 	for w in wheels:
 		if w.share > 0.0 and w.contact:
-			var slide := absf(w.omega * spec.wheel_radius) - absf(w.vx) - 0.25
+			var slide := absf(w.omega * w.radius) - absf(w.vx) - 0.25
 			worst = maxf(worst, slide / maxf(absf(w.vx), 3.0) / w.surf.peak_k)
 	var want := clampf(1.0 - (worst - 0.9) * 1.1, 0.08, 1.0) if tc_on and not burnout else 1.0
 	_tc += (want - _tc) * minf(1.0, dt * (45.0 if want < _tc else 14.0))
@@ -286,7 +288,7 @@ func _traction_control(dt: float) -> float:
 
 func _wheels(dt: float, gas: float, stop: float) -> void:
 	var h := dt / SUBSTEPS
-	var r := spec.wheel_radius
+	var each := 1.0 / spec.abreast()
 	var inv_i := 1.0 / spec.wheel_inertia
 	var origin := global_position
 	var side_axis := global_basis.x
@@ -297,7 +299,7 @@ func _wheels(dt: float, gas: float, stop: float) -> void:
 		var w := wheels[i]
 		w.fx = 0.0
 		w.fy = 0.0
-		w.share = _split(w, 0.0 if burnout else spec.front_drive) * 0.5
+		w.share = _split(w, 0.0 if burnout else spec.front_drive) * each
 		inv_shaft += w.share * w.share * inv_i
 		if w.contact:
 			var side := side_axis.rotated(global_basis.y, -w.steer)
@@ -310,14 +312,14 @@ func _wheels(dt: float, gas: float, stop: float) -> void:
 			w.vx = speed_mps
 			w.vy = 0.0
 		if abs_on and stop > 0.0 and w.contact and absf(w.vx) > 2.0:
-			var locking := (absf(w.vx) - absf(w.omega) * r) / absf(w.vx) / float(w.surf.peak_k)
+			var locking := (absf(w.vx) - absf(w.omega) * w.radius) / absf(w.vx) / float(w.surf.peak_k)
 			w.abs_mod = clampf(w.abs_mod + (-dt * 28.0 if locking > 1.1 else dt * 9.0), 0.08, 1.0)
 		else:
 			w.abs_mod = 1.0
-		brakes[i] = stop * spec.brake_torque * _split(w, spec.brake_front) * 0.5 * w.abs_mod + w.esc_brake
+		brakes[i] = stop * spec.brake_torque * _split(w, spec.brake_front) * each * w.abs_mod + w.esc_brake
 		if burnout: brakes[i] = spec.brake_torque if w.front else 0.0
 		if not w.front:
-			brakes[i] += handbrake * spec.handbrake_torque * 0.5 / spec.rear_axles
+			brakes[i] += handbrake * spec.handbrake_torque * each / spec.rear_axles
 	var centre := 0.0 if burnout else spec.diff_lock.z + spec.front_on_demand * gas
 	for s in SUBSTEPS:
 		var shaft := 0.0
@@ -325,15 +327,16 @@ func _wheels(dt: float, gas: float, stop: float) -> void:
 		var open_clutch := handbrake > 0.3
 		var torque := powertrain.step(h, gas, shaft, inv_shaft) if not open_clutch else _idle_step(h, gas)
 		for w in wheels: w.omega += h * w.share * torque * inv_i
-		_lock(wheels[0], wheels[1], spec.diff_lock.x, h, inv_i)
-		for k in range(2, wheels.size(), 2): _lock(wheels[k], wheels[k + 1], spec.diff_lock.y, h, inv_i)
+		if not spec.bike:
+			_lock(wheels[0], wheels[1], spec.diff_lock.x, h, inv_i)
+			for k in range(2, wheels.size(), 2): _lock(wheels[k], wheels[k + 1], spec.diff_lock.y, h, inv_i)
 		if centre > 0.0 and not open_clutch:
 			for k in spec.rear_axles: _couple(k * 2, centre, h, inv_i)
 		for i in wheels.size():
 			var w := wheels[i]
 			var fx := 0.0
 			if w.contact and w.load > 0.0:
-				var sx := w.omega * r - w.vx
+				var sx := w.omega * w.radius - w.vx
 				var av := absf(w.vx)
 				w.defl_x = clampf((w.defl_x + h * sx) / (1.0 + h * av / RELAX_X), -RELAX_X * 1.5, RELAX_X * 1.5)
 				w.defl_y = clampf((w.defl_y - h * w.vy) / (1.0 + h * av / RELAX_Y), -RELAX_Y * 1.5, RELAX_Y * 1.5)
@@ -349,14 +352,14 @@ func _wheels(dt: float, gas: float, stop: float) -> void:
 			else:
 				w.defl_x = 0.0
 				w.defl_y = 0.0
-			w.omega -= h * r * fx * inv_i
+			w.omega -= h * w.radius * fx * inv_i
 			var bite := brakes[i] * h * inv_i
 			w.omega = 0.0 if absf(w.omega) <= bite else w.omega - signf(w.omega) * bite
 	for w in wheels:
 		w.fx /= SUBSTEPS
 		w.fy /= SUBSTEPS
 		w.angle = fposmod(w.angle + w.omega * dt, TAU)
-		w.slip_speed = Vector2(w.omega * r - w.vx, w.vy).length() if w.contact else 0.0
+		w.slip_speed = Vector2(w.omega * w.radius - w.vx, w.vy).length() if w.contact else 0.0
 		w.temp = TireModel.heated(w.temp, Vector2(w.fx, w.fy).length(), w.slip_speed, absf(speed_mps), dt, w.surf.cool)
 		w.slip = Vector2(w.defl_x / RELAX_X / w.surf.peak_k, w.defl_y / RELAX_Y / w.surf.peak_a).length() if w.contact else 0.0
 
@@ -380,13 +383,15 @@ func _couple(i: int, capacity: float, h: float, inv_i: float) -> void:
 	wheels[i + 2].omega += c
 	wheels[i + 3].omega += c
 
+## Everything the ground does to the car at this wheel.
+func push_of(w: Wheel) -> Vector3:
+	return w.normal * w.load + w.fwd * (w.fx - float(w.surf.rolling) * w.load * tanh(w.vx * 2.0) - float(w.surf.drag) * w.vx) + w.side * w.fy
+
 func _apply_forces(xf: Transform3D, up: Vector3, forward: Vector3) -> void:
 	for w in wheels:
 		if not w.contact:
 			continue
-		var f := w.normal * w.load + w.fwd * w.fx + w.side * w.fy
-		f -= w.fwd * (float(w.surf.rolling) * w.load * tanh(w.vx * 2.0) + float(w.surf.drag) * w.vx)
-		apply_force(f, w.point - xf.origin)
+		apply_force(push_of(w), w.point - xf.origin)
 	var v := linear_velocity.length()
 	apply_central_force(-linear_velocity * v * 0.5 * 1.2 * spec.drag_area)
 	if spec.lift_area > 0.0:

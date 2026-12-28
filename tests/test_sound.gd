@@ -35,6 +35,9 @@ func run(t, _args) -> void:
 	await recorded(t, &"supercar", "V12", false)
 	await recorded(t, &"rally", "V8", true)
 	await recorded(t, &"offroad", "V8", true)
+	await recorded(t, &"s1000rr", "four in line", false)
+	await recorded(t, &"ninja", "four in line", true)
+	await blower(t)
 
 ## The engine is cut from a real car of the same kind.
 func recorded(t, id: StringName, kind: String, turbo: bool) -> void:
@@ -48,7 +51,7 @@ func recorded(t, id: StringName, kind: String, turbo: bool) -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/engines/%s/loops.json" % id))
 	t.check(info.get("recorded", false) and a._on.size() == info.on.size() and a._off.size() == info.off.size() and info.on.size() >= 10, "%s plays %d + %d loops cut from a real car" % [id, a._on.size(), a._off.size()])
 	var spec: CarSpec = game.car.spec
-	t.check(spec.engine_name.contains(kind) and (spec.turbo_share > 0.0) == turbo and absf(info.on[-1] - spec.limiter_rpm) < 250.0, "and has the same engine and rev limit (%s, %d rpm)" % [spec.engine_name, spec.limiter_rpm])
+	t.check(spec.engine_name.contains(kind) and (spec.turbo_share > 0.0) == turbo and absf(info.on[-1] - spec.limiter_rpm) < (650.0 if spec.bike else 250.0), "and has the same engine and rev limit (%s, %d rpm)" % [spec.engine_name, spec.limiter_rpm])
 	for part in [0.02, 0.3, 0.65, 0.98]:
 		var rpm: float = lerpf(spec.idle_rpm, spec.limiter_rpm, part)
 		a.car.powertrain.omega_e = rpm / Powertrain.RPM
@@ -60,6 +63,35 @@ func recorded(t, id: StringName, kind: String, turbo: bool) -> void:
 		for p in a._on: on += db_to_linear(p.volume_db)
 		for p in a._off: off += db_to_linear(p.volume_db)
 		t.check(on > 0.15 and off > 0.15, "both throttle and coasting loops sound at %d rpm (%.2f, %.2f)" % [rpm, on, off])
+	game.queue_free()
+
+## The Ninja's supercharger whistles with the revs and chirps when the throttle shuts under pressure.
+func blower(t) -> void:
+	var game = load("res://scenes/main.tscn").instantiate()
+	game.map_id = &"test"
+	t.root.add_child(game)
+	for i in 10: await t.physics_frame
+	game.start(&"ninja")
+	game.controls.set_physics_process(false)
+	var a = game.car.get_children().filter(func(c): return c is EngineAudio)[0]
+	var level := []
+	for rpm in [3000.0, 12000.0]:
+		a.car.powertrain.omega_e = rpm / Powertrain.RPM
+		a._rpm = rpm
+		a._load = 1.0
+		a.car.powertrain.engine_load = 1.0
+		a._process(0.0)
+		level.append([a._layers.blower.volume_db, a._layers.blower.pitch_scale * 4000.0])
+	t.near(level[1][1], 11000.0, 0.02, "supercharger whistle at 12,000 rpm, Hz")
+	t.check(level[1][0] > level[0][0] + 12.0, "louder with the revs (%.0f to %.0f dB)" % [level[0][0], level[1][0]])
+	a.car.throttle = 1.0
+	a._process(0.01)
+	var chirps := func() -> bool: return a._shots.any(func(p): return p.stream != null and p.stream.resource_path.contains("chirp"))
+	t.check(not chirps.call(), "quiet while the throttle is open")
+	for i in 12:       # as the controls let go: within a tenth of a second
+		a.car.throttle = maxf(0.0, a.car.throttle - 0.1)
+		a._process(1.0 / 120.0)
+	t.check(chirps.call(), "and chirps when the throttle shuts")
 	game.queue_free()
 
 ## Share of the sound's power below about 1000 Hz. Reads the file itself, the game's own copy is compressed.

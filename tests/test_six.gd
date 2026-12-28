@@ -11,7 +11,7 @@ func run(tree, _args) -> void:
 	var car: Car = await c.spawn(&"offroad")
 	t.check(car.wheels.size() == 6, "six wheels (%d)" % car.wheels.size())
 	if car.wheels.size() != 6: return
-	t.check(CarSpec.IDS.all(func(id): return id == &"offroad" or CarSpec.make(id).wheel_count() == 4), "the other cars keep four")
+	t.check(CarSpec.IDS.all(func(id): return id == &"offroad" or CarSpec.make(id).wheel_count() == (2 if CarSpec.make(id).bike else 4)), "the other cars keep four, bikes have two")
 	t.check(car.wheels[2].local.z > 0.0 and absf(car.wheels[4].local.z - car.wheels[2].local.z - car.spec.axle_gap) < 0.001 and car.spec.axle_gap > car.spec.wheel_radius * 2.0, "two axles behind, far enough apart for their tyres")
 	var second := pair(car, 1, "load")
 	var third := pair(car, 2, "load")

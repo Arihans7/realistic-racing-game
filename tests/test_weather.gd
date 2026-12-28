@@ -194,7 +194,7 @@ func road() -> void:
 
 func screen() -> void:
 	var game = await open(&"test")
-	for id in CarSpec.IDS:
+	for id in CarSpec.IDS.filter(func(x): return not CarSpec.make(x).bike):
 		game.start(id)
 		game.controls.set_physics_process(false)
 		game.weather.choose(&"sunny", 0.0)

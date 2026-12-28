@@ -21,7 +21,7 @@ func spawn(id: StringName, y := 0.0, tilt := 0.0, parked := false) -> Car:
 	ground.rotation.x = tilt
 	ground.set_meta(&"surface", &"tarmac")
 	root.add_child(ground)
-	var car := Car.new()
+	var car: Car = Bike.new() if CarSpec.make(id).bike else Car.new()
 	car.spec = CarSpec.make(id)
 	root.add_child(car)
 	car.reset_to(Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(0, y, 0)))

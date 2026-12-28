@@ -17,6 +17,15 @@ Changes to the rally car: badges and lettering removed, triangles reduced from 1
 
 Changes to the 6x6: badges and lettering removed, triangles reduced from 4.77 to 0.30 million, brought to the real car's size, own calipers and grille meshes, a cabin built from scratch, new materials, baked shading (`tools/prepare_offroad.py`, `tools/car_pictures.py`).
 
+## Motorbikes and rider
+| Asset | Author | Link | Licence | Files |
+|---|---|---|---|---|
+| "BMW S1000RR 2019" | VTX | https://sketchfab.com/3d-models/bmw-s1000rr-2019-f842e86791ae4820aa7d45f76ecc94dc | [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/) (credit required, no commercial use, share alike) | `assets/cars/s1000rr` |
+| "Kawashaki ninja h2" | uploaded by Jonrss | https://sketchfab.com/3d-models/kawashaki-ninja-h2-73eebe213a3043d1a1eb277c8ce05b5f | stated as [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Its parts are named like files taken out of another game, so the uploader may not be the author. If this is your model, open an issue on the game's GitHub page and it will be credited or removed | `assets/cars/ninja` |
+| Human Base Meshes v1.4.1, realistic male body | Blender Studio | https://www.blender.org/download/demo-files/ | CC0 | `assets/rider` |
+
+Changes to the motorbikes: split into moving parts, brought to the real size, new glass, lamps and live instruments, baked ground shade (`tools/prepare_bikes.py`), new surfaces for the paint, tyres and brake discs (`pbr_material/h2_paint`, `bike_tyre`, `bike_disc`), number plates (`tools/build_plates.py`). The rider's leathers, gloves, boots and helmet are our own (`tools/prepare_rider.py`).
+
 ## Traffic
 Reduced, repainted and without badges by `tools/prepare_traffic.py`; the wheels of the Crown and the horn (`tools/build_horn.py`) are our own.
 
@@ -76,7 +85,18 @@ Rocks and plants were reduced for the game with `tools/prepare_props.py`; far tr
 | "Mercedes-Benz E 63 AMG (W212) x PP-Performance x Fi Exhaust" (sound track) | FiExhaust | https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_63_AMG_(W212)_with_Fi_Exhaust_system_-_engine_and_exhaust_sound_(YouTube_pk3EPrMkGRQ).opus (from https://www.youtube.com/watch?v=pk3EPrMkGRQ) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (credit required) | `assets/audio/engines/offroad` |
 | "Mercedes-AMG W463 G63 G Class x Fi EXHAUST Ultra Edition" (sound track) | FiExhaust | https://commons.wikimedia.org/wiki/File:Mercedes-Benz_G_63_AMG_(W463)_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_mb8DYaIiRr4).opus (from https://www.youtube.com/watch?v=mb8DYaIiRr4) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (credit required) | `assets/audio/engines/offroad` |
 
-Changes: cut into short pieces, re-timed to steady engine speeds and joined to loops (`tools/build_recorded_engine.py`). The licences are those stated on Wikimedia Commons, where the files still wait for a licence review.
+## The motorbikes' engines
+| Recording | Author | Link | Licence | Files |
+|---|---|---|---|---|
+| "It's sunset o'clock - let's rev it! Pure Sound, S1000RR, Sc-Project" (sound track) | Mr. Revhead | https://www.youtube.com/watch?v=pl5E75Eb4ms | CC BY, as stated on YouTube (credit required) | `assets/audio/engines/s1000rr` |
+| 578059 | Joe.L85 | https://freesound.org/s/578059/ | CC0 | `assets/audio/engines/s1000rr` |
+| "Ninja H2 Dyno, BIG Power Tuning!" (sound track) | Lamb Chop Rides | https://www.youtube.com/watch?v=UyeI1q-yNfw | CC BY, as stated on YouTube (credit required) | `assets/audio/engines/ninja` |
+| "Ninja H2 FULL SYSTEM! Installation & Sound Tests" (sound track) | Lamb Chop Rides | https://www.youtube.com/watch?v=Bw434Wjo2oA | CC BY, as stated on YouTube (credit required) | `assets/audio/engines/ninja` |
+| "Kawasaki H2R DYNOJET" (sound track) | Dirk Martens | https://www.youtube.com/watch?v=uvQZpOcHa98 | CC BY, as stated on YouTube (credit required) | `assets/audio/engines/ninja` |
+
+The whistle and the chirp of the Ninja's supercharger are made by `tools/build_bike_sfx.py`.
+
+Changes to all engine recordings: cut into short pieces, re-timed to steady engine speeds and joined to loops (`tools/build_recorded_engine.py`). The licences of the cars' recordings are those stated on Wikimedia Commons, where the files still wait for a licence review.
 
 ## Wheels on loose ground (freesound.org, all CC0)
 | Recording | Author | Link | Files |

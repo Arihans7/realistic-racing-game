@@ -1,6 +1,6 @@
 """Engine loops cut from a real recording of the car (which recording belongs to which car: CREDITS.md).
 
-usage: python build_recorded_engine.py <gt|supercar|rally|offroad> <recording>[+<further recordings>] <out_dir>
+usage: python build_recorded_engine.py <gt|supercar|rally|offroad|s1000rr|ninja> <recording>[+<further recordings>] <out_dir>
 
 The engine speed is followed through the whole recording, then every stretch near a wanted speed is re-timed by
 crank angle, so its note stands still. Many short pieces from different pulls, all lined up by firing, are joined to
@@ -24,11 +24,15 @@ REACH = (1.07, 1.10, 1.14, 1.20)      # a stretch may be this factor away from t
 # known: (from, to, slowest, fastest) where the engine speed is known within limits.
 # more: parts of the further recordings; they fill the gaps of the first and get its tone, taken around ref_rpm (with prefer=1 they come first for full throttle).
 # speeds: the loops to make, instead of evenly spread ones. slowed: speeds hardly recorded, made from the loop named here with its firing pulses spaced out.
+# coast: the further recordings come first for coasting.
 # either: below this speed the throttle hardly matters to the sound, so that all pieces may be used.
+# long: only the parts in use are read, for recordings of many minutes.
 # clean: only this share of the pieces is used, those with the least talk and wind between the engine's own notes.
 SIXES = ((3, 0.045), (3, 0.020), (6, 0.020))
 EIGHT = dict(score={1.5: 1.2, 2.5: 1, 4: 1.2, 3: .5, 5.5: .6, 6.5: .4, 2: .2, 1.25: -.4, 1.75: -.4, 2.25: -.4, 2.75: -.4, 3.75: -.4, 4.25: -.4},
     agile=7, lock=((4, 0.045), (4, 0.020)), clean=0.5, on=None, off=None)
+# four in line, fires on order 2; the collector joins them in pairs, so that the orders between sound nearly as loud
+FOUR = dict(score={2: 1.6, 4: 1, 1: .5, 6: .5, 3: .3, 8: .3, 1.25: -.4, 1.75: -.4, 2.25: -.4, 2.75: -.4, 3.75: -.3}, agile=9, lock=((2, 0.045), (2, 0.020), (4, 0.020)), long=True, on=None, off=None)
 CARS = {
     # twin-turbo V6, fires on order 3
     "gt": dict(points=11, off_points=10, idle=1000, limit=7050, top=7600, use=None,
@@ -46,7 +50,34 @@ CARS = {
         use=[(74.9, 77.4), (77.9, 120.6), (123.8, 129.7), (130.8, 140.7)], more=[[(37.0, 316.0)]], known=[(74.9, 77.4, 770, 840)], still=[(75.0, 77.3)]),
     "offroad": dict({**EIGHT, "clean": 0.35}, top=6700, ref_rpm=4700, either=1700, prefer=1, slowed={700: 1220, 2000: 2400}, speeds=dict(on=[700, 1220, 1600, 2000, 2400, 2900, 3450, 4100, 4800, 5500, 6250], off=[700, 1220, 1600, 2000, 2400, 2900, 3450, 4250, 4900]),
         use=[(0.0, 14.8), (16.2, 44.5), (49.2, 115.5), (118.0, 134.0), (139.6, 169.0)], more=[[(0.4, 18.7), (18.7, 31.6)], [(90.2, 93.7), (100.3, 106.0), (107.2, 109.4)]], known=[(141.8, 146.0, 1130, 1330)], still=[(142.0, 145.9)]),
+    "s1000rr": dict(FOUR, top=14700, ref_rpm=8000, either=1900,
+        slowed={2000: 2750}, clean=0.6,
+        speeds=dict(on=[1400, 2000, 2750, 3600, 4600, 5700, 6900, 8200, 9600, 11100, 12600, 14000], off=[1400, 2000, 2750, 3600, 4600, 5700, 6900, 8200, 9600, 11100, 12600]),
+        use=[(36.5, 48.5), (112.0, 146.0), (196.0, 235.0), (240.0, 288.0), (314.0, 330.0), (346.0, 366.0), (411.0, 421.0), (484.0, 494.0), (496.5, 507.0), (507.5, 530.0)],
+        more=[[(5.0, 45.0), (168.0, 173.4), (205.0, 222.0), (307.5, 322.0), (355.0, 392.0), (412.0, 437.0), (454.0, 460.0)]],
+        known=[(10168.0, 10173.4, 1300, 1560), (10429.5, 10437.0, 1240, 1480)], still=[(10168.0, 10173.4), (10429.5, 10437.0)]),
+    # the pulls of a Ninja H2 on a test bench; an H2R on another one adds coasting, another H2 the idling
+    "ninja": dict(FOUR, top=14300, ref_rpm=8000, either=1900,
+        slowed={2100: 2850}, clean=0.35, coast=1,
+        speeds=dict(on=[1400, 2100, 2850, 3700, 4700, 5800, 7000, 8300, 9700, 11100, 13500], off=[1400, 2100, 2850, 3700, 4700, 5800, 7000, 8300, 9700, 11100, 12200]),
+        use=[(505.0, 531.5), (910.6, 916.4), (927.0, 942.0), (1364.0, 1402.5), (1421.6, 1426.8), (1456.0, 1473.0), (1476.8, 1484.5), (1844.0, 1855.5), (1874.0, 1894.0)],
+        more=[[(23.0, 62.0), (98.0, 183.0), (209.0, 243.0)], [(735.0, 738.6), (739.2, 742.5), (748.0, 754.6), (755.2, 759.5), (760.0, 767.5)]],
+        known=[(20735.0, 20742.5, 1400, 1600), (20748.0, 20754.6, 1450, 1650), (20755.2, 20767.5, 1260, 1460)], still=[(20735.0, 20738.6), (20739.2, 20742.5), (20748.0, 20754.6), (20755.2, 20759.5), (20760.0, 20767.5)]),
 }
+
+def excerpts(paths, car):
+    """Only the parts in use, one after the other; every time in the settings moves along with them.
+    Times in the further recordings count from 10000, 20000 and so on."""
+    first = sum(b - a for a, b in car["use"]); lift = 10000
+    parts = [(0, a, b) for a, b in car["use"]] + [(k, a, b) for k, spans in enumerate(car["more"], 1) for a, b in spans]; x, at, where = [], 0.0, []
+    for k, a, b in parts:
+        y, sr = sf.read(paths[k], start=int(a * FS), stop=int(b * FS)); assert sr == FS
+        y = y.mean(1) if y.ndim > 1 else y; x.append(y); where.append((a + lift * k, b + lift * k, at)); at += len(y) / FS
+    new = lambda t: next(n + min(t, b) - a for a, b, n in where if a <= t <= b)
+    car["use"] = [(n, n + b - a) for a, b, n in where]; car["more"] = []; car["join"] = first
+    car["close"] = [(0, first)]
+    car["known"] = [(new(a), new(b), lo, hi) for a, b, lo, hi in car["known"]]; car["still"] = [(new(a), new(b)) for a, b in car["still"]]
+    return x
 
 def follow(x, car, start=0.0):
     """Engine speed 50 times a second: the path through the spectrum that keeps the engine's firing orders brightest."""
@@ -128,6 +159,12 @@ def pick(y, at):
     k = np.clip(at.astype(int), 0, len(y) - 2); part = at - k
     return y[k] * (1 - part) + y[k + 1] * part
 
+def smooth(y, width, block=240):
+    """A wide gaussian filter, worked out on the means of short blocks: the same curve in a tenth of the time."""
+    k = max(2, len(y) // block); edge = np.linspace(0, len(y), k + 1).astype(int)
+    means = np.add.reduceat(y, edge[:-1]) / np.diff(edge)
+    return np.interp(np.arange(len(y)), (edge[:-1] + edge[1:] - 1) / 2, gaussian_filter1d(means, width * k / len(y)))
+
 def pieces(fine, turns, spans, want_rpm, reach):
     """Every stretch of the recording near this engine speed, re-timed so that it runs at exactly this speed."""
     out = []
@@ -143,7 +180,8 @@ def pieces(fine, turns, spans, want_rpm, reach):
             n = fft_size(n)
             when = np.interp(t0 + np.arange(n) * want_rpm / 60 / FS, turns[i0:i1], np.arange(i0, i1))
             y = pick(fine, when * 4)
-            env = np.sqrt(gaussian_filter1d(y * y, FS * 0.12)) + 1e-6
+            if (abs(y) < 1e-5).mean() > 0.02: continue        # a hole in the sound track
+            env = np.sqrt(smooth(y * y, FS * 0.12)) + 1e-6
             out.append((a, y / env))
     return out
 
@@ -247,6 +285,7 @@ def job(a):
     if rpm < 1900: spans = spans + car_["still"]
     if rpm < car_.get("either", 1500): spans = car_["on"] + car_["off"] + car_["still"]              # near idle the throttle hardly matters
     close = car_["close"] if key == "on" or not car_.get("prefer") else [(0, car_["join"])]
+    if key == "off" and car_.get("coast"): close = [(car_["join"], 1e9)]
     return build(fine_, turns_, spans, close, rpm, 35 + i + (100 if key == "off" else 0), car_.get("clean", 1.0), ref_)
 
 def turned(x, count, own, like):
@@ -257,8 +296,8 @@ def turned(x, count, own, like):
 
 if __name__ == "__main__":
     car, src, out = CARS[sys.argv[1]], *sys.argv[2:4]
-    x = []
-    for path in src.split("+"):
+    x = excerpts(src.split("+"), car) if car.get("long") else []
+    for path in [] if x else src.split("+"):
         y, sr = sf.read(path); assert sr == FS
         x.append(y.mean(1) if y.ndim > 1 else y)
     use = car["use"] or [(0, len(x[0]) / FS)]
@@ -283,10 +322,14 @@ if __name__ == "__main__":
     jobs = [(key, i, rpm) for key in ("on", "off") for i, rpm in enumerate(speeds[key])]
     with ProcessPoolExecutor(5, initializer=start, initargs=(cache, car)) as e: got = dict(zip([j[:2] for j in jobs], e.map(job, jobs)))
     os.remove(cache); os.rmdir(os.path.dirname(cache))
+    if car.get("long"):         # speeds without any usable stretch are made from the next higher one
+        for key, i, rpm in jobs[::-1]:
+            if got[key, i] is None and got.get((key, i + 1)):
+                y, real, count, _, used, passes, reach = got[key, i + 1]; got[key, i] = (*slower(y, count, real / rpm, 4), used, passes, reach); print("made from the next", key, rpm)
     for key, i, rpm in jobs:
         if rpm in car.get("slowed", {}):
             k = speeds[key].index(car["slowed"][rpm]); y, real, count, _, used, passes, reach = got[key, k]
-            got[key, i] = (*slower(y, count, real / rpm), used, passes, reach)
+            got[key, i] = (*slower(y, count, real / rpm, 4 if car.get("long") else 8), used, passes, reach)
     if "join" in car:
         for key in ("on", "off"):
             ks = [j[:2] for j in jobs if j[0] == key and got[j[:2]] is not None]

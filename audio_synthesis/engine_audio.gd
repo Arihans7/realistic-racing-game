@@ -1,6 +1,6 @@
 class_name EngineAudio
 extends Node3D
-signal popped
+signal popped(power: float)      # 0.3 a crackle .. 1 a bang
 ## Live car sound. The on-throttle and the off-throttle engine loops all run in step; every frame the two
 ## nearest the current rpm are blended and re-pitched, so the note follows the engine exactly.
 
@@ -8,6 +8,7 @@ const ENGINE_DIR := "res://assets/audio/engines/%s/"
 const SFX_DIR := "res://assets/audio/sfx/%s.wav"
 const VOICES := 6
 const BLOWOFF := {&"rally": -11.0, &"gt": -17.0, &"offroad": -19.0}       # how loud the turbo's valve lets go
+const BLOWER := 55.0        # whistles of the supercharger per turn of the crank, measured (tools/build_bike_sfx.py)
 const GROUND := {&"gravel": "roll_gravel", &"sand": "roll_dirt", &"mud": "roll_dirt", &"grass": "roll_grass"}
 
 var car: Car
@@ -27,6 +28,8 @@ var _was_shifting := false
 var _was_throttle := 0.0
 var _crackle := 0.0
 var _hit_wait := 0.0
+var _chirp_wait := 0.0
+var _pressed := 0.0       # how far the throttle was open just now
 
 func _ready() -> void:
 	car = get_parent()
@@ -38,6 +41,7 @@ func _ready() -> void:
 	for i in _off_rpm.size(): _off.append(_looping(dir + "off_%d.wav" % i))
 	for id in ["squeal", "skid_loose", "roll_gravel", "roll_dirt", "roll_grass", "roll_tarmac", "roll_wet", "wind", "turbo", "gear_whine"]:
 		_layers[id] = _looping(SFX_DIR % id)
+	if car.spec.blower: _layers["blower"] = _looping(SFX_DIR % "blower")
 	for i in VOICES: _shots.append(_player())
 	_rpm = car.powertrain.rpm
 	for p in _on + _off + _layers.values(): p.play()
@@ -124,28 +128,38 @@ func _process(dt: float) -> void:
 	for id in on_loose: _level(id, on_loose[id] * pow(clampf(speed / 24.0, 0.0, 1.0), 0.8), 1.0, lerpf(0.88, 1.15, clampf(speed / 45.0, 0.0, 1.0)))     # faster is louder, hardly higher
 	_level("roll_tarmac", on_hard * pow(clampf(speed / 70.0, 0.0, 1.0), 1.2), -5.0, 0.7 + speed / 90.0)
 	_level("roll_wet", on_wet * pow(clampf(speed / 38.0, 0.0, 1.0), 0.9), -4.0, 0.80 + speed / 160.0)      # tyres cutting through water
-	_level("wind", pow(clampf(speed / 85.0, 0.0, 1.0), 1.8), -1.0, 0.7 + speed / 130.0)
+	_level("wind", pow(clampf(speed / 85.0, 0.0, 1.0), 1.8 if not spec.bike else 1.4), -1.0 if not spec.bike else 2.0, 0.7 + speed / 130.0)
 	if spec.turbo_share > 0.0:
-		_level("turbo", pow(pt.boost, 2.0) * high, -15.0, 0.6 + 1.5 * pt.boost * (0.4 + high))
-		if _was_boost > 0.55 and car.throttle < 0.2 and _was_throttle >= 0.2 and BLOWOFF.has(spec.id):
+		if not spec.blower: _level("turbo", pow(pt.boost, 2.0) * high, -15.0, 0.6 + 1.5 * pt.boost * (0.4 + high))
+		if spec.blower:
+			_level("blower", pow(high, 1.4) * (0.22 + 0.78 * _load), -15.0, _rpm / 60.0 * BLOWER / 4000.0)
+			_pressed = maxf(car.throttle, _pressed - dt * 2.5)      # a finger lets go within some frames
+			if _pressed > 0.55 and car.throttle < 0.25 and _chirp_wait <= 0.0 and high > 0.25:
+				_shot("chirp_%d" % (randi() % 3), lerpf(-9.0, 1.0, clampf(high * 1.3, 0.0, 1.0)), lerpf(0.85, 1.12, high) * randf_range(0.97, 1.03))
+				_chirp_wait = 0.6
+				_pressed = 0.0
+		elif _was_boost > 0.55 and car.throttle < 0.2 and _was_throttle >= 0.2 and BLOWOFF.has(spec.id):
 			_shot("blowoff", BLOWOFF[spec.id], randf_range(0.95, 1.08))
 	var whine := clampf(speed / 30.0, 0.0, 1.0) * (0.35 + 0.65 * _load)
-	_level("gear_whine", whine, -22.0 if spec.id != &"rally" else -13.0, maxf(_rpm / 60.0 * 14.0 / 600.0, 0.05))
+	_level("gear_whine", whine, -13.0 if spec.id == &"rally" else (-26.0 if spec.bike else -22.0), maxf(_rpm / 60.0 * 14.0 / 600.0, 0.05))
 
 	var shifting := pt.shifting > 0.0
 	if shifting and not _was_shifting and speed > 2.0:
 		_shot("shift", -12.0, randf_range(0.9, 1.1))
 		if car.throttle > 0.7:
-			popped.emit()
-			_shot("pop_%d" % (randi() % 4), -5.0, randf_range(0.85, 1.1))
+			popped.emit(randf_range(0.7, 1.0))
+			_shot("pop_%d" % (randi() % 4), -5.0 if not spec.bike else -8.0, randf_range(0.85, 1.1) if not spec.bike else randf_range(1.15, 1.4))      # quickshifter
+			if spec.blower and high > 0.4: _shot("chirp_1", -11.0, randf_range(1.0, 1.1))
 	# unburnt fuel pops in a hot exhaust when the throttle shuts at high revs
 	if _was_throttle > 0.6 and car.throttle <= 0.6 and high > 0.45:
 		_crackle = 0.9
 	_crackle = maxf(0.0, _crackle - dt)
 	if _crackle > 0.0 and _load < 0.4 and randf() < dt * 14.0:
-		popped.emit()
-		_shot("pop_%d" % (randi() % 4), randf_range(-16.0, -7.0), randf_range(0.8, 1.3))
+		var bang := randf()       # a louder pop has a bigger flame
+		popped.emit(lerpf(0.3, 0.8, bang))
+		_shot("pop_%d" % (randi() % 4), lerpf(-16.0, -7.0, bang), randf_range(0.8, 1.3))
 	_hit_wait -= dt
+	_chirp_wait -= dt
 	if car.impact > 1.5 and _hit_wait <= 0.0:
 		_shot("impact_%d" % (randi() % 3), linear_to_db(clampf(car.impact / 10.0, 0.1, 1.0)) + 2.0, randf_range(0.85, 1.15))
 		_hit_wait = 0.15

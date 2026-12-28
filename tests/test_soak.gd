@@ -69,7 +69,9 @@ func effects() -> void:
 		flame._process(0.0)     # the signal comes before the nodes run
 		var drawn := car.get_global_transform_interpolated()
 		var pipe := drawn.affine_inverse() * flame.global_position
-		if flame.visible: behind = maxf(behind, (Vector3(absf(pipe.x), pipe.y, pipe.z) - car.spec.exhaust).length())
+		var off := 9.0
+		for x in car.spec.pipes(): off = minf(off, x.origin.distance_to(pipe))
+		if flame.visible: behind = maxf(behind, off)
 	t.check(behind < 0.05, "the flame stays at the pipe at 180 km/h (%.2f m away)" % behind)
 	# sliding on the roof over sand
 	car.reset_to(game.track.road_transform(250.0) * Transform3D(Basis(Vector3.BACK, PI), Vector3(-16.0, 1.2, 0)))
@@ -111,6 +113,7 @@ func effects() -> void:
 	t.check(not AudioServer.is_bus_effect_enabled(i, 0) and game.track.light.exposure_target == 1.0 and game.track.light.sun.light_angular_distance > 0.0, "no echo and no dark-adapted eyes on the hill %.0f m above it" % (top.y - over.origin.y))
 
 func drive() -> void:
+	Components.set_on(&"traffic", false)      # this driver does not look out for others; `traffic life` watches them for a minute
 	for i in 600:
 		steer(110.0)
 		await t.physics_frame

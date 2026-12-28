@@ -17,8 +17,10 @@ var _tail: StandardMaterial3D
 
 func _ready() -> void:
 	car = get_parent()
-	_body()
-	_lights()
+	if car.spec.bike: _bike_body()
+	else:
+		_body()
+		_lights()
 	for i in car.wheels.size(): _wheel(i)
 
 func _mat(color: Color, rough: float, metal := 0.0) -> StandardMaterial3D:
@@ -120,6 +122,19 @@ func _box(size: Vector3, at: Vector3, material: Material) -> void:
 	m.material_override = material
 	add_child(m)
 
+## A motorbike and its rider in simple shapes.
+func _bike_body() -> void:
+	var y := -car.spec.cg_height
+	var paint := _mat(Color(0.05, 0.10, 0.35) if car.spec.id == &"s1000rr" else Color(0.03, 0.03, 0.035), 0.3, 0.5)
+	var dark := _mat(Color(0.02, 0.02, 0.022), 0.6)
+	_tail = _mat(Color(0.35, 0.0, 0.0), 0.2)
+	_tail.emission_enabled = true
+	_tail.emission = Color(1.0, 0.04, 0.02)
+	for part in [[Vector3(0.36, 0.36, 0.62), Vector3(0, y + 0.72, -0.42), paint], [Vector3(0.30, 0.22, 0.44), Vector3(0, y + 0.90, -0.06), paint], [Vector3(0.24, 0.10, 0.62), Vector3(0, y + 0.80, 0.42), dark],
+			[Vector3(0.30, 0.34, 0.44), Vector3(0, y + 0.42, -0.02), dark], [Vector3(0.70, 0.04, 0.04), Vector3(0, y + 0.88, -0.36), dark], [Vector3(0.10, 0.08, 0.56), Vector3(0, y + 0.40, 0.44), dark], [Vector3(0.18, 0.05, 0.03), Vector3(0, y + 0.86, 0.74), _tail],
+			[Vector3(0.34, 0.56, 0.24), Vector3(0, y + 1.14, 0.10), paint], [Vector3(0.24, 0.26, 0.30), Vector3(0, y + 1.52, -0.06), dark]]:
+		_box(part[0], part[1], part[2])
+
 func _lights() -> void:
 	var s := car.spec
 	var head := _mat(Color(0.9, 0.95, 1.0), 0.1)
@@ -136,6 +151,7 @@ func _lights() -> void:
 
 func _wheel(i: int) -> void:
 	var s := car.spec
+	var radius := car.wheels[i].radius
 	var pivot := Node3D.new()
 	add_child(pivot)
 	var spin := Node3D.new()
@@ -147,8 +163,8 @@ func _wheel(i: int) -> void:
 	var alloy := _mat(Color(0.32, 0.33, 0.35), 0.28, 0.95)
 	var dark := _mat(Color(0.02, 0.02, 0.02), 0.6, 0.4)
 	var tire := TorusMesh.new()
-	tire.outer_radius = s.wheel_radius
-	tire.inner_radius = s.wheel_radius * 0.66
+	tire.outer_radius = radius
+	tire.inner_radius = radius * 0.66
 	tire.rings = 48
 	var t := MeshInstance3D.new()
 	t.mesh = tire

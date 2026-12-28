@@ -30,7 +30,7 @@ func _ready() -> void:
 	var s := _make_sparks()
 	_sparks = _pool_of(s, 5)
 	var f := Flash.new()
-	_flames = _pool_of(f, 3)
+	_flames = _pool_of(f, 8)
 
 func _pool_of(sample: Node, size: int) -> Pool:
 	var scene := PackedScene.new()
@@ -41,14 +41,18 @@ func _pool_of(sample: Node, size: int) -> Pool:
 	return p
 
 ## Called by the sound whenever the exhaust pops, so flame and bang belong together.
-func flame() -> void:
+## power: 0.3 a crackle .. 1 a bang. A bang comes out of most pipes, a crackle out of one or two.
+func flame(power := 1.0) -> void:
 	if not _shown: return
-	var f: Flash = _flames.take()
 	var s := car.spec
-	var pipe := s.exhaust if s.exhaust != Vector3.ZERO else Vector3(s.size.x * 0.17, 0.33 - s.cg_height, s.size.z * 0.5)
-	if randi() % 2: pipe.x = -pipe.x
-	f.fire(1.0 if s.id != &"offroad" else 0.5, car, pipe)
-	flames_lit += 1
+	var pipes := s.pipes()
+	pipes.shuffle()
+	var length := 0.62 if s.bike else (0.70 if s.id == &"offroad" else 1.0)
+	for i in pipes.size():
+		if i > 0 and randf() > power * 0.8: continue
+		var f: Flash = _flames.take()
+		f.fire(power * (1.0 if i == 0 else randf_range(0.45, 1.0)), car, pipes[i], s.exhaust_wide, length)
+		flames_lit += 1
 
 func sparks(at: Vector3, way: Vector3) -> void:
 	if not _shown: return

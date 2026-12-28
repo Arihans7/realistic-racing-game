@@ -2,7 +2,7 @@ class_name CarSpec
 extends RefCounted
 ## Everything that makes one car different from another. SI units unless the name says otherwise.
 
-const IDS: Array[StringName] = [&"supercar", &"gt", &"rally", &"offroad"]
+const IDS: Array[StringName] = [&"supercar", &"gt", &"rally", &"offroad", &"s1000rr", &"ninja"]
 
 var id: StringName
 var title := ""
@@ -24,7 +24,10 @@ var ground_clearance := 0.12
 var body_ahead := 0.0            # middle of the body, ahead of the centre of gravity
 var eye := Vector3.ZERO          # driver's eye from the centre of gravity; zero: no cockpit
 var bonnet := Vector3(0, 0.53, -1.15)     # bonnet camera of cars with a cockpit
-var exhaust := Vector3.ZERO      # right-hand tailpipe from the centre of gravity; zero: guessed from the size
+var exhaust := Vector3.ZERO      # mouth of the right-hand tailpipe from the centre of gravity; zero: guessed from the size
+var exhaust_pair := Vector3.ZERO # from there to a second pipe beside it, if there is one
+var exhaust_way := Vector3(0, 0, 1)      # the way the gas leaves the right-hand one
+var exhaust_wide := 0.04         # radius of a pipe
 var drag_area := 0.7
 var lift_area := 0.0            # downforce
 var aero_front := 0.45
@@ -67,9 +70,29 @@ var front_drive := 0.0               # share of torque to the front axle
 var diff_lock := Vector3(0, 0, 0)    # locking torque: front, rear, centre
 var front_on_demand := 0.0           # torque a clutch sends forward at full throttle, on top of front_drive
 var limited_kmh := 0.0               # electronic limiter, 0 = none
+# motorbikes only (see bike.gd)
+var bike := false
+var rider_mass := 0.0                # part of mass
+var front_radius := 0.0              # front wheel; zero: the same as the rear ones
+var crown := Vector2(0.06, 0.09)     # radius of the rounded tread, front and rear
+var blower := false                  # a supercharger that whistles and chirps
 
 func wheel_count() -> int:
-	return 2 + rear_axles * 2
+	return abreast() * (1 + rear_axles)
+
+## Wheels on one axle.
+## Every tailpipe: its mouth, with the z axis along the way the gas leaves. Cars have the same pipes on the left.
+func pipes() -> Array[Transform3D]:
+	var at := exhaust if exhaust != Vector3.ZERO else Vector3(size.x * 0.17, 0.33 - cg_height, size.z * 0.5)
+	var all: Array[Transform3D] = []
+	for side in ([1.0] if bike else [1.0, -1.0]):
+		var flip := Vector3(side, 1, 1)
+		for k in (1 if exhaust_pair == Vector3.ZERO else 2):
+			all.append(Transform3D(Basis.looking_at(-exhaust_way * flip), (at + exhaust_pair * k) * flip))
+	return all
+
+func abreast() -> int:
+	return 1 if bike else 2
 
 func torque_at(rpm: float) -> float:
 	var c := torque_curve
@@ -91,7 +114,7 @@ static func make(car_id: StringName) -> CarSpec:
 			s.power_hp = 565; s.zero_to_100 = 3.0; s.top_speed_kmh = 315
 			s.mass = 1782; s.wheelbase = 2.76; s.track = 1.79; s.cg_height = 0.49; s.front_weight = 0.54
 			s.size = Vector3(2.16, 1.38, 4.78); s.ground_clearance = 0.14
-			s.body_ahead = -0.073; s.eye = Vector3(-0.355, 0.62, 0.16); s.bonnet = Vector3(0, 0.56, -1.05); s.exhaust = Vector3(0.66, -0.15, 2.30)
+			s.body_ahead = -0.073; s.eye = Vector3(-0.355, 0.62, 0.16); s.bonnet = Vector3(0, 0.56, -1.05); s.exhaust = Vector3(0.594, -0.134, 2.37); s.exhaust_pair = Vector3(0.147, 0, -0.01); s.exhaust_wide = 0.05
 			s.drag_area = 0.80; s.lift_area = 0.20
 			s.wheel_radius = 0.36; s.wheel_width = 0.27; s.wheel_inertia = 1.5; s.tire_mu = 1.17; s.loose_grip = 0.82; s.rear_grip = 1.10
 			s.ride_hz = Vector2(1.9, 2.0); s.bump_travel = 0.10; s.arb = Vector2(26000, 20000)
@@ -108,7 +131,7 @@ static func make(car_id: StringName) -> CarSpec:
 			s.power_hp = 503; s.zero_to_100 = 3.7; s.top_speed_kmh = 240
 			s.mass = 1530; s.wheelbase = 2.70; s.track = 1.66; s.cg_height = 0.53; s.front_weight = 0.50
 			s.size = Vector3(1.95, 1.36, 4.45); s.ground_clearance = 0.19
-			s.body_ahead = 0.03; s.eye = Vector3(-0.355, 0.612, 0.28); s.bonnet = Vector3(0, 0.66, -0.80); s.exhaust = Vector3(0.68, -0.04, 2.12)
+			s.body_ahead = 0.03; s.eye = Vector3(-0.355, 0.612, 0.28); s.bonnet = Vector3(0, 0.66, -0.80); s.exhaust = Vector3(0.70, -0.038, 2.05); s.exhaust_wide = 0.036
 			s.drag_area = 0.92; s.lift_area = 0.55
 			s.wheel_radius = 0.345; s.wheel_width = 0.235; s.wheel_inertia = 1.3; s.tire_mu = 1.10; s.loose_grip = 1.25
 			s.ride_hz = Vector2(1.6, 1.7); s.damping = Vector2(0.5, 0.75); s.bump_travel = 0.17; s.arb = Vector2(15000, 17000)
@@ -125,7 +148,7 @@ static func make(car_id: StringName) -> CarSpec:
 			s.power_hp = 690; s.zero_to_100 = 7.4; s.top_speed_kmh = 160
 			s.mass = 3775; s.wheelbase = 3.665; s.rear_axles = 2; s.axle_gap = 1.04; s.track = 1.90; s.cg_height = 0.95; s.front_weight = 0.42
 			s.size = Vector3(2.17, 2.30, 5.87); s.ground_clearance = 0.46
-			s.body_ahead = 0.044; s.eye = Vector3(-0.37, 0.85, -0.48); s.bonnet = Vector3(0, 0.90, -1.60); s.exhaust = Vector3(0.88, -0.39, 0.17)
+			s.body_ahead = 0.044; s.eye = Vector3(-0.37, 0.85, -0.48); s.bonnet = Vector3(0, 0.90, -1.60); s.exhaust = Vector3(0.89, -0.41, 0.10); s.exhaust_pair = Vector3(0, 0, -0.145); s.exhaust_way = Vector3(0.93, -0.12, 0.35); s.exhaust_wide = 0.035
 			s.drag_area = 2.4
 			s.wheel_radius = 0.472; s.wheel_width = 0.32; s.wheel_inertia = 8.0; s.tire_mu = 0.915; s.loose_grip = 1.32; s.nominal_load = 6170
 			s.ride_hz = Vector2(1.25, 1.35); s.damping = Vector2(0.45, 0.7); s.bump_travel = 0.24; s.arb = Vector2(60000, 25000)
@@ -135,6 +158,38 @@ static func make(car_id: StringName) -> CarSpec:
 			s.friction_torque = Vector2(45, 0.10); s.engine_inertia = 0.35; s.turbo_share = 0.45; s.turbo_lag = 0.5; s.clutch_capacity = 1700; s.efficiency = 0.76
 			s.gears = PackedFloat32Array([4.38, 2.86, 1.92, 1.37, 1.00, 0.82, 0.73]); s.final_drive = 4.9; s.low_range = 2.48; s.shift_time = 0.30
 			s.front_drive = 0.30; s.diff_lock = Vector3(400, 1500, 3000); s.limited_kmh = 160
+		&"s1000rr":
+			# figures: BMW S 1000 RR of 2019 (207 hp at 13,500, 113 Nm at 11,000, 197 kg ready to ride); the mass includes the rider
+			s.title = "BMW S1000RR"
+			s.engine_name = "999 cc four in line"
+			s.power_hp = 207; s.zero_to_100 = 3.1; s.top_speed_kmh = 303
+			s.bike = true; s.rider_mass = 78; s.mass = 275; s.wheelbase = 1.441; s.track = 0.0; s.cg_height = 0.64; s.front_weight = 0.51
+			s.size = Vector3(0.80, 1.45, 2.07); s.eye = Vector3(0, 0.80, -0.02); s.bonnet = Vector3(0, 0.56, -0.42); s.ground_clearance = 0.16; s.exhaust = Vector3(0.209, -0.03, 0.82); s.exhaust_way = Vector3(0.06, 0.30, 0.95); s.exhaust_wide = 0.03
+			s.drag_area = 0.36
+			s.wheel_radius = 0.326; s.front_radius = 0.300; s.wheel_width = 0.17; s.wheel_inertia = 0.50; s.tire_mu = 1.27; s.loose_grip = 0.85; s.rear_grip = 1.05
+			s.load_sensitivity = 0.05; s.nominal_load = 1350
+			s.ride_hz = Vector2(2.3, 2.4); s.damping = Vector2(0.5, 0.7); s.bump_travel = 0.12; s.arb = Vector2.ZERO
+			s.steer_lock = 0.42; s.brake_torque = 1500; s.brake_front = 0.72; s.handbrake_torque = 420
+			s.idle_rpm = 1270; s.limiter_rpm = 14600; s.launch_rpm = 8500
+			s.torque_curve = PackedVector2Array([Vector2(1000, 45), Vector2(3000, 72), Vector2(5500, 100), Vector2(7000, 102), Vector2(9000, 107), Vector2(11000, 113), Vector2(12500, 111), Vector2(13500, 108), Vector2(14600, 94)])
+			s.friction_torque = Vector2(5.0, 0.010); s.engine_inertia = 0.014; s.clutch_capacity = 230; s.efficiency = 0.93
+			s.gears = PackedFloat32Array([2.647, 2.091, 1.727, 1.500, 1.360, 1.261]); s.final_drive = 4.373; s.shift_time = 0.05
+		&"ninja":
+			# figures: Kawasaki Ninja H2 of 2019 (231 PS at 11,500, 141.7 Nm at 11,000, 238 kg ready to ride, gears from Kawasaki's data sheet); the mass includes the rider
+			s.title = "Kawasaki Ninja H2"
+			s.engine_name = "Supercharged 998 cc four in line"
+			s.power_hp = 228; s.zero_to_100 = 3.1; s.top_speed_kmh = 308
+			s.bike = true; s.rider_mass = 78; s.mass = 316; s.wheelbase = 1.455; s.track = 0.0; s.cg_height = 0.63; s.front_weight = 0.51
+			s.size = Vector3(0.80, 1.45, 2.09); s.eye = Vector3(0, 0.80, -0.02); s.bonnet = Vector3(0, 0.56, -0.42); s.ground_clearance = 0.15; s.exhaust = Vector3(0.205, 0.025, 0.81); s.exhaust_pair = Vector3(0, -0.10, 0.03); s.exhaust_way = Vector3(0.04, 0.30, 0.95); s.exhaust_wide = 0.028
+			s.drag_area = 0.37
+			s.wheel_radius = 0.326; s.front_radius = 0.300; s.wheel_width = 0.17; s.wheel_inertia = 0.52; s.tire_mu = 1.27; s.loose_grip = 0.85; s.rear_grip = 1.05
+			s.load_sensitivity = 0.05; s.nominal_load = 1550
+			s.ride_hz = Vector2(2.2, 2.3); s.damping = Vector2(0.5, 0.7); s.bump_travel = 0.12; s.arb = Vector2.ZERO
+			s.steer_lock = 0.42; s.brake_torque = 1700; s.brake_front = 0.72; s.handbrake_torque = 470
+			s.idle_rpm = 1250; s.limiter_rpm = 13500; s.launch_rpm = 7500
+			s.torque_curve = PackedVector2Array([Vector2(1000, 55), Vector2(3000, 82), Vector2(5000, 105), Vector2(7000, 124), Vector2(9000, 136), Vector2(11000, 142), Vector2(11500, 141), Vector2(12500, 128), Vector2(13500, 108)])
+			s.friction_torque = Vector2(6.0, 0.012); s.engine_inertia = 0.018; s.turbo_share = 0.28; s.turbo_lag = 0.07; s.clutch_capacity = 280; s.efficiency = 0.92; s.blower = true
+			s.gears = PackedFloat32Array([3.188, 2.526, 2.045, 1.727, 1.524, 1.348]); s.final_drive = 3.791; s.shift_time = 0.05
 		_:
 			s.id = &"supercar"
 			# figures: Lamborghini Murcielago LP640, the car its engine was recorded from (gears for our slightly larger wheel; grip from road tests)
@@ -143,7 +198,7 @@ static func make(car_id: StringName) -> CarSpec:
 			s.power_hp = 631; s.zero_to_100 = 3.4; s.top_speed_kmh = 340
 			s.mass = 1665; s.wheelbase = 2.65; s.track = 1.66; s.cg_height = 0.46; s.front_weight = 0.43
 			s.size = Vector3(2.17, 1.17, 4.60); s.ground_clearance = 0.11; s.body_ahead = 0.285
-			s.eye = Vector3(-0.36, 0.48, -0.27); s.exhaust = Vector3(0.25, 0.19, 1.96)
+			s.eye = Vector3(-0.36, 0.48, -0.27); s.exhaust = Vector3(0.243, 0.174, 1.92); s.exhaust_wide = 0.032
 			s.drag_area = 0.77; s.lift_area = 0.25; s.aero_front = 0.42
 			s.wheel_radius = 0.345; s.wheel_width = 0.30; s.wheel_inertia = 1.4; s.tire_mu = 1.15; s.loose_grip = 0.80; s.rear_grip = 1.10
 			s.ride_hz = Vector2(2.1, 2.25); s.bump_travel = 0.075; s.arb = Vector2(20000, 40000)

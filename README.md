@@ -1,6 +1,6 @@
 # Realistic Racing Game
 
-A racing game for Windows, made with Godot 4.8. Four cars, an island coast road with a tunnel, a test track, and four kinds of weather: sunset, sunny, rain and dust storm.
+A racing game for Windows, made with Godot 4.8. Four cars and two motorbikes with a rider, an island coast road with a tunnel, a test track, and four kinds of weather: sunset, sunny, rain and dust storm.
 
 ![The V12 Supercar at sunset](website/img/share.jpg)
 
@@ -10,7 +10,7 @@ Download `RealisticRacingGame-Windows.zip` from [Releases](../../releases/latest
 ## Run from the source
 Open the folder with [Godot 4.8](https://godotengine.org). The first start imports the assets and takes a while.
 
-The models of the GT, the rally car and the 6x6 are not in this repository, because their authors are not known. Those three cars drive with simple stand-in bodies here. The download has the detailed ones.
+The models of the GT, the rally car and the 6x6 are not in this repository, because their authors are not known. Neither are the two motorbikes: one may not be used commercially, the origin of the other is doubtful. Those five drive with simple stand-in bodies here. The download has the detailed ones.
 
 ## Folders
 - `scripts`, `scenes`: the game, its car physics and its maps

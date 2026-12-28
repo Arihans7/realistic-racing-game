@@ -15,6 +15,7 @@ var look_back := false:
 		if on != look_back: jumped.emit()
 		look_back = on
 var _heading := Vector3.FORWARD
+var _bank := 0.0
 var _pull := 0.0
 var _height := 0.0
 var _shake := 0.0
@@ -32,7 +33,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 func snap() -> void:
-	_heading = -car.global_basis.z
+	_heading = (-car.global_basis.z * Vector3(1, 0, 1)).normalized()      # flat from the start: a leftover height would shrink until slerp cannot divide by it
 	_height = car.global_position.y
 	_pull = 0.0
 	_last_speed = 0.0
@@ -80,7 +81,8 @@ func _process(dt: float) -> void:
 		look_at(film.look, Vector3.UP)
 		return
 	# in a detailed car, looking back from inside shows a headrest and from the bonnet the windscreen: use the outside view
-	var outside := mode == Mode.CHASE or (look_back and car.spec.eye != Vector3.ZERO)
+	var bike := car as Bike
+	var outside := mode == Mode.CHASE or (look_back and car.spec.eye != Vector3.ZERO) or (bike != null and bike.crashed)
 	near = 0.04 if mode == Mode.COCKPIT and not outside else 0.1
 	if not outside:
 		_heading = (forward * Vector3(1, 0, 1)).normalized()   # so the outside view starts in the right place
@@ -89,8 +91,9 @@ func _process(dt: float) -> void:
 		_sway = _sway.lerp(Vector3(clampf(car.angular_velocity.dot(xf.basis.y) * speed * 0.0016, -0.03, 0.03), 0, clampf(accel * 0.0016, -0.035, 0.02)), 1.0 - exp(-5.0 * dt))
 		_glance = lerpf(_glance, -car.wheels[0].steer * 0.35, 1.0 - exp(-4.0 * dt))   # drivers look into the corner
 		var turn := Basis(Vector3.UP, _glance) * Basis(Vector3.RIGHT, deg_to_rad(-4.0))
-		global_transform = Transform3D(xf.basis * turn, xf * (car.spec.eye + _sway) + jolt * 0.15)
-		fov = lerpf(56.0, 62.0, clampf(speed / 90.0, 0.0, 1.0))
+		if bike: turn = Basis(Vector3.BACK, bike.lean * 0.55) * Basis(Vector3.UP, -clampf(bike.lean * 0.38, -0.35, 0.35)) * Basis(Vector3.RIGHT, -bike.pitch * 0.6 + deg_to_rad(-17.0))      # riders keep their head level
+		global_transform = Transform3D(xf.basis * turn, xf * (car.spec.eye + _sway * (0.4 if bike else 1.0)) + jolt * 0.15)
+		fov = lerpf(56.0, 62.0, clampf(speed / 90.0, 0.0, 1.0)) if bike == null else lerpf(72.0, 80.0, clampf(speed / 80.0, 0.0, 1.0))
 		return
 	if mode == Mode.HOOD and not outside:
 		var spot := Vector3(0, car.spec.size.y - car.spec.cg_height + 0.02, -car.spec.size.z * 0.10)
@@ -108,7 +111,7 @@ func _process(dt: float) -> void:
 	_pull = lerpf(_pull, clampf(accel * 0.045, -0.5, 0.6), 1.0 - exp(-3.5 * dt))
 	_height = lerpf(_height, xf.origin.y, 1.0 - exp(-14.0 * dt))
 	var dir := -_heading if look_back else _heading
-	var back := car.spec.size.z * 0.5 + 3.1 + _pull + clampf(speed / 90.0, 0.0, 1.0) * 0.5
+	var back := car.spec.size.z * 0.5 + (2.45 if bike else 3.1) + _pull + clampf(speed / 90.0, 0.0, 1.0) * 0.5
 	var target := Vector3(xf.origin.x, _height, xf.origin.z)
 	var eye := target - dir * back + Vector3.UP * (car.spec.size.y * 0.55 + 0.75)
 	var ray := PhysicsRayQueryParameters3D.create(target + Vector3.UP * 0.8, eye, 1)
@@ -116,6 +119,8 @@ func _process(dt: float) -> void:
 	if hit: eye = hit.position + hit.normal * 0.25
 	global_position = eye + jolt
 	look_at(target + dir * 3.0 + Vector3.UP * (car.spec.size.y * 0.42), Vector3.UP)
+	_bank = lerpf(_bank, (car as Bike).lean * (-0.16 if look_back else 0.16) if bike and not (car as Bike).crashed else 0.0, 1.0 - exp(-4.0 * dt))
+	rotate_object_local(Vector3.BACK, -_bank)      # follows a leaning bike a little
 	fov = lerpf(50.0, 68.0, pow(clampf(speed / 90.0, 0.0, 1.0), 0.8))
 
 func _free(dt: float, xf: Transform3D) -> void:

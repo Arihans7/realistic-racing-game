@@ -5,6 +5,9 @@
 assets/cars/gt/
 assets/cars/rally/
 assets/cars/offroad/
+# motorbike models: one may only be used non-commercially, the origin of the other is doubtful
+assets/cars/s1000rr/
+assets/cars/ninja/
 # working notes
 PROGRESS.md
 docs/superpowers/
